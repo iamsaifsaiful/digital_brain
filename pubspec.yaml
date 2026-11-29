@@ -20,7 +20,9 @@ dependencies:
   local_auth: ^3.0.0
   path_provider: ^2.1.4
   share_plus: ^11.0.0
-  speech_to_text: ^7.0.0
+  # Speech recognition, vendored with two Android fixes: see third_party/README.md.
+  speech_to_text:
+    path: third_party/speech_to_text
   timezone: ^0.11.0
   # On-phone language model (TensorFlow Lite), vendored: see third_party/README.md.
   tflite_flutter:

@@ -45,8 +45,10 @@ function ma_err_clean($s, $max, $digits = 3) {
     $s = preg_replace('/"[^"]*"|\'[^\']*\'/u', '…', $s);
     $s = preg_replace('/[^\x09\x0A\x20-\x7E]+/u', '•', $s);
     $s = preg_replace('/\S+@\S+/', '@', $s);
-    // In the stack, line numbers stay (":120"); long numbers still go.
-    $s = preg_replace('/\d{' . (int) $digits . ',}/', '#', $s);
+    // In the stack, line numbers stay (":120"); long numbers still go. A
+    // server answer's code stays too ("status_503", not "status_#": owner's
+    // log, 29 Nov — a 500 and a 503 need different fixes).
+    $s = preg_replace('/(?<!status_)\d{' . (int) $digits . ',}/', '#', $s);
     return mb_substr(trim($s), 0, $max);
 }
 

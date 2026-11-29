@@ -32,22 +32,56 @@ class PlayBilling(private val activity: Activity) : PurchasesUpdatedListener {
 
     private fun ui(block: () -> Unit) = main.post(block)
 
-    /** Connects to Play when needed, then runs [then] (false when Play is not there). */
+    /**
+     * সমস্যার লগ (owner, 29 Nov): "Reply already submitted" 11 times on
+     * 1.0.10–1.0.15, all from the "owned" answer below (found with the 1.0.15
+     * bundle's mapping file). Google Play calls a connection's
+     * onBillingSetupFinished again when its service reconnects, and that ran
+     * the waiting step (and its answer) a second time. Each call from Dart
+     * now answers once; a later answer is dropped quietly.
+     */
+    private class Once(private val inner: MethodChannel.Result) : MethodChannel.Result {
+        private var done = false
+        private fun first(): Boolean {
+            if (done) return false
+            done = true
+            return true
+        }
+        override fun success(result: Any?) {
+            if (first()) inner.success(result)
+        }
+        override fun error(code: String, message: String?, details: Any?) {
+            if (first()) inner.error(code, message, details)
+        }
+        override fun notImplemented() {
+            if (first()) inner.notImplemented()
+        }
+    }
+
+    /** Connects to Play when needed, then runs [then] once (false when Play is not there). */
     private fun ready(then: (Boolean) -> Unit) {
         if (client.isReady) {
             then(true)
             return
         }
+        var ran = false
         try {
             client.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(r: BillingResult) {
-                    ui { then(r.responseCode == BillingClient.BillingResponseCode.OK) }
+                    ui {
+                        if (ran) return@ui
+                        ran = true
+                        then(r.responseCode == BillingClient.BillingResponseCode.OK)
+                    }
                 }
 
                 override fun onBillingServiceDisconnected() {}
             })
         } catch (e: Exception) {
-            then(false)
+            if (!ran) {
+                ran = true
+                then(false)
+            }
         }
     }
 
@@ -73,7 +107,8 @@ class PlayBilling(private val activity: Activity) : PurchasesUpdatedListener {
         "acknowledged" to p.isAcknowledged,
     )
 
-    fun handle(call: MethodCall, result: MethodChannel.Result) {
+    fun handle(call: MethodCall, reply: MethodChannel.Result) {
+        val result: MethodChannel.Result = Once(reply)
         when (call.method) {
             "prices" -> {
                 val ids = call.argument<List<String>>("products") ?: emptyList()
