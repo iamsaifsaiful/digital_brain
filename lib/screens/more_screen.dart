@@ -29,6 +29,7 @@ import 'settings_parts.dart';
 import 'sound_screen.dart';
 import 'feedback_screen.dart';
 import 'trash_screen.dart';
+import 'reset_screen.dart';
 import 'nlu_model_screen.dart';
 import 'trace_screen.dart';
 import '../services/trace.dart';
@@ -498,6 +499,16 @@ class _MoreScreenState extends State<MoreScreen> {
               .then((_) => _load()),
         );
 
+    // Owner, 30 Nov: start ব্যক্তিগত or ব্যবসায়ী মোড again, choosing what goes.
+    final resetRow = ListRow(
+      key: const Key('more-set-reset'),
+      leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: C.roseTint, borderRadius: BorderRadius.circular(11)), child: Icon(Icons.restart_alt_rounded, color: C.red, size: 20)),
+      title: brain.businessMode ? tr('ব্যবসা রিসেট') : tr('রিসেট'),
+      subtitle: tr('নতুন করে শুরু · কী কী মুছবে আপনি বেছে দেবেন'),
+      trailing: Icon(Icons.chevron_right_rounded, color: C.muted),
+      onTap: () => push(ResetScreen(business: brain.businessMode)),
+    );
+
     // ব্যবসায়ী মোড (owner, 23 Nov): only what the shop needs.
     if (brain.businessMode) {
       return BizMore(
@@ -515,6 +526,7 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
           setRow(const Key('more-set-safety'), Icons.lock_outline_rounded, C.teal, C.tealTint, tr('তালা ও নিরাপত্তা'), tr('PIN, আঙুলের ছাপ, নিজে থেকে লক'), 'safety'),
           setRow(const Key('more-set-look'), Icons.palette_outlined, C.green, C.greenTint, tr('চেহারা ও ভাষা'), tr('আলো-আঁধার, রং, বাংলা/English'), 'look'),
+          resetRow,
         ],
         others: [
           const _PremiumCard(),
@@ -576,6 +588,7 @@ class _MoreScreenState extends State<MoreScreen> {
               onTap: () => push(const BackupScreen()),
             ),
             setRow(const Key('more-set-safety'), Icons.shield_outlined, C.teal, C.tealTint, tr('তালা ও নিরাপত্তা'), tr('PIN, আঙুলের ছাপ, নিজে থেকে লক'), 'safety'),
+            resetRow,
           ]),
         ),
         // Owner, 18 Nov: these take the data out (and back from the bin) — not "your data".
