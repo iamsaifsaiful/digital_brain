@@ -16,6 +16,64 @@ extension BrainMore on Brain {
     await _reschedule();
   }
 
+  // ── রিসেট (owner, 30 Nov) ──
+
+  /// Settings a settings reset never touches: the mode the member is in,
+  /// the language they read, and the family key (without it family
+  /// members' messages could no longer be opened).
+  static const resetKeepsSettings = {'business_mode', 'lang', 'fam_seed', 'heir_scope', 'heir_files_key'};
+
+  /// Starts [parts] again (see [resetData]), removes the files nothing
+  /// points at any more, and then backs up to Google Drive at once, so the
+  /// copy there is the reset one too. Returns why the Drive backup did not
+  /// happen (null when it did, or when Drive backup is off).
+  Future<String?> resetParts(Set<ResetPart> parts) async {
+    if (parts.isEmpty || loadError != null) return null;
+    final before = {...attachedFileIds(data), for (final t in data.trash) ...t.files};
+    data = resetData(data, parts);
+    await _save();
+    final after = {...attachedFileIds(data), for (final t in data.trash) ...t.files};
+    for (final id in before.difference(after)) {
+      try {
+        await services.store.deleteDocFile(id);
+      } catch (_) {}
+    }
+    if (parts.contains(ResetPart.memories)) {
+      try {
+        await services.lock.keys.delete('chat_history');
+      } catch (_) {}
+    }
+    if (parts.contains(ResetPart.bizProfile)) {
+      try {
+        await services.lock.keys.delete('shop_name');
+      } catch (_) {}
+    }
+    if (parts.contains(ResetPart.settings)) {
+      final keys = services.lock.keys;
+      final keep = <String, String>{};
+      for (final k in resetKeepsSettings) {
+        try {
+          final v = await keys.read(k);
+          if (v != null) keep[k] = v;
+        } catch (_) {}
+      }
+      // Chats and the shop's name are their own parts.
+      for (final k in ['chat_history', 'shop_name']) {
+        if (parts.contains(k == 'chat_history' ? ResetPart.memories : ResetPart.bizProfile)) continue;
+        try {
+          final v = await keys.read(k);
+          if (v != null) keep[k] = v;
+        } catch (_) {}
+      }
+      await restoreSettings(keep);
+      await setPhoto(null);
+    }
+    await _reschedule();
+    _driveDirty = true;
+    if (!driveOn || !signedIn) return null;
+    return backupToDrive();
+  }
+
   // ── Special days ──
 
   /// Saves [s] with its yearly reminder (at 9 in the morning, and
