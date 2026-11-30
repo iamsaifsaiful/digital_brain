@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'package:digital_brain/services/ai.dart';
 import 'package:digital_brain/services/push.dart';
 import 'package:digital_brain/logic/server_notices.dart';
+import 'package:digital_brain/logic/proactive.dart' show assistantNotices;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -492,7 +493,7 @@ void main() {
       const future = ServerNotice(id: 5, title: 'x', cond: 'something_new');
       expect(serverNotices([future], AppData(), now), isEmpty);
     });
-    test('come down from the server, kept for offline, follow the switch', () async {
+    test('come down from the server, kept for offline, no switch turns them off', () async {
       final client = MockClient((r) async {
         if (r.url.path.endsWith('/notices')) {
           return http.Response.bytes(utf8.encode(jsonEncode({'notices': [daily.toJson()]})), 200);
@@ -506,8 +507,10 @@ void main() {
       expect(b.serverNoticeList.single.title, 'আজকের কাজের লিস্ট করেছেন?');
       expect(await rig.services.lock.keys.read('srv_notices'), contains('কাজের লিস্ট'));
       expect(b.assistantPrefs.server, isNotEmpty);
+      // Owner, 30 Nov: the admin's notifications reach everyone.
       await b.setPref('n_news', false);
-      expect(b.assistantPrefs.news, isFalse);
+      await b.setPref('nudges_on', false);
+      expect(assistantNotices(AppData(), DateTime(2026, 10, 16, 10), b.assistantPrefs).where((n) => n.reminderId.startsWith('nudge:plan:srv')), isNotEmpty);
     });
   });
 }

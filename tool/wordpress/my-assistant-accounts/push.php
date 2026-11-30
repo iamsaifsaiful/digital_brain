@@ -80,6 +80,11 @@ function ma_push_send(array $tokens, $title, $body, array $data = []) {
     }
     global $wpdb;
     $sent = 0;
+    // The whole message rides in the data too: a tap opens it in full in the
+    // app, also when Firebase showed it with the app closed (owner, 30 Nov).
+    if ($title !== '') {
+        $data += ['title' => $title, 'body' => $body];
+    }
     $data = array_map('strval', $data);
     foreach (array_unique($tokens) as $t) {
         $res = wp_remote_post('https://fcm.googleapis.com/v1/projects/' . rawurlencode($acc['project_id']) . '/messages:send', [
@@ -133,7 +138,7 @@ function ma_push_member($user_id, $title, $body, array $data = []) {
     $sent = ma_push_send($tokens, $title, $body, $data);
     // Shown ones go in the member's notification log (silent ones are not seen).
     if ($title !== '' && function_exists('ma_nlog_add')) {
-        ma_nlog_add($user_id, 'push', (string) ($data['type'] ?? ''), $title, gmdate('Y-m-d H:i:s'), $sent > 0 ? 'sent' : (!$tokens || !ma_push_account() ? 'no_device' : 'failed'));
+        ma_nlog_add($user_id, 'push', (string) ($data['type'] ?? ''), $title, gmdate('Y-m-d H:i:s'), $sent > 0 ? 'sent' : (!$tokens || !ma_push_account() ? 'no_device' : 'failed'), $body, (string) ($data['link'] ?? ''));
     }
     return $sent;
 }
@@ -225,7 +230,7 @@ add_action('admin_post_ma_push_test', function () {
  * A message to many members at once ($where narrows by plan, on table u);
  * each member's line goes in the notification log. Returns how many phones got it.
  */
-function ma_push_broadcast($title, $body, $where = '') {
+function ma_push_broadcast($title, $body, $where = '', $link = '') {
     global $wpdb;
     $rows = $wpdb->get_results('SELECT s.user_id, s.fcm_token FROM ' . ma_ai_sessions_table() . ' s JOIN ' . ma_acc_table() . " u ON u.id = s.user_id WHERE s.app <> 'admin' AND s.fcm_token <> '' AND s.expires_at > UTC_TIMESTAMP() $where LIMIT 5000", ARRAY_A);
     $by = [];
@@ -235,9 +240,9 @@ function ma_push_broadcast($title, $body, $where = '') {
     $sent = 0;
     $at = gmdate('Y-m-d H:i:s');
     foreach ($by as $uid => $tokens) {
-        $n = ma_push_send($tokens, $title, $body, ['type' => 'news']);
+        $n = ma_push_send($tokens, $title, $body, ['type' => 'news', 'link' => $link]);
         $sent += $n;
-        ma_nlog_add($uid, 'push', 'news', $title, $at, $n > 0 ? 'sent' : 'failed');
+        ma_nlog_add($uid, 'push', 'news', $title, $at, $n > 0 ? 'sent' : 'failed', $body, $link);
     }
     return $sent;
 }
@@ -260,6 +265,7 @@ add_action('admin_post_ma_push_now', function () {
     if ($title === '') {
         ma_acc_back('শিরোনাম দিন।', 'error', ['tab' => 'notices']);
     }
-    $n = ma_push_broadcast($title, $body, ma_push_where(sanitize_key((string) ($_POST['audience'] ?? 'all'))));
+    $link = ma_note_link(wp_unslash((string) ($_POST['link'] ?? '')));
+    $n = ma_push_broadcast($title, $body, ma_push_where(sanitize_key((string) ($_POST['audience'] ?? 'all'))), $link);
     ma_acc_back(ma_acc_bn($n) . 'টি ফোনে পাঠানো হলো।', 'ok', ['tab' => 'notices']);
 });

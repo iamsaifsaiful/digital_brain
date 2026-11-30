@@ -301,7 +301,7 @@ add_action('rest_api_init', function () {
             return new WP_Error('bad', 'title needed', ['status' => 400]);
         }
         $where = ma_push_where($aud);
-        return ['ok' => true, 'sent' => ma_push_broadcast($title, $body, $where)];
+        return ['ok' => true, 'sent' => ma_push_broadcast($title, $body, $where, ma_note_link((string) $req->get_param('link')))];
     });
 
     /** What goes out, when, and how many a day (the site's নোটিফিকেশন page). */

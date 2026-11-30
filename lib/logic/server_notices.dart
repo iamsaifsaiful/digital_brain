@@ -1,7 +1,8 @@
 /// Notifications written on our website's admin page and shown on the
 /// phone (see the plugin's notices.php). The list comes down when the app
-/// opens; each one is planned here like the assistant's own nudges, so it
-/// keeps to the user's quiet hours, daily limit and switch.
+/// opens. They go to every member as the admin set them (owner, 30 Nov): the
+/// app's daily rules (quiet hours, the daily limit, the switches) are for the
+/// app's own nudges, not for these.
 library;
 
 import '../models/models.dart';
@@ -21,6 +22,7 @@ class ServerNotice {
     this.cond = '',
     this.mic = false,
     this.pushed = false,
+    this.link = '',
   });
 
   final int id;
@@ -50,6 +52,10 @@ class ServerNotice {
   /// written), so the phone does not plan it again.
   final bool pushed;
 
+  /// A web address to open from the notification (owner, 30 Nov: "নতুন
+  /// আপডেট এসেছে" came with a link nobody could tap); '' = none.
+  final String link;
+
   static DateTime? _day(Object? v) => v == null ? null : DateTime.tryParse('$v');
 
   static ServerNotice? fromJson(Object? j) {
@@ -70,6 +76,7 @@ class ServerNotice {
       cond: '${j['cond'] ?? ''}',
       mic: j['mic'] == true,
       pushed: j['pushed'] == true,
+      link: safeLink('${j['link'] ?? ''}'),
     );
   }
 
@@ -86,8 +93,31 @@ class ServerNotice {
         'cond': cond,
         'mic': mic,
         'pushed': pushed,
+        if (link.isNotEmpty) 'link': link,
       };
 }
+
+/// [v] when it is an http(s) address, else ''.
+String safeLink(String v) {
+  final u = Uri.tryParse(v.trim());
+  return u != null && (u.scheme == 'https' || u.scheme == 'http') && u.host.isNotEmpty ? v.trim() : '';
+}
+
+/// The web addresses written in [text], in order ("https://…", "www.…").
+List<String> linksIn(String text) => [
+      for (final m in RegExp(r'(?:https?://|www\.)[^\s<>"]+', caseSensitive: false).allMatches(text))
+        m[0]!.replaceFirst(RegExp(r'[.,;:!?)\]।]+$'), ''),
+    ];
+
+/// The server notification with this tag ('nudge:srv:12', 'nudge:plan:srv12'), if still in [list].
+ServerNotice? serverNoticeFor(String tag, List<ServerNotice> list) {
+  final m = RegExp(r'^nudge:(?:srv:|plan:srv)(\d+)').firstMatch(tag);
+  final id = m == null ? null : int.tryParse(m[1]!);
+  return id == null ? null : list.where((n) => n.id == id).firstOrNull;
+}
+
+/// Is [tag] one of the admin's notifications?
+bool isServerTag(String tag) => tag.startsWith('nudge:srv:') || tag.startsWith('nudge:plan:srv');
 
 /// Tag of a server notification ("nudge:plan:" ones open the mic when tapped).
 String serverTag(ServerNotice n) => n.mic ? 'nudge:plan:srv${n.id}' : 'nudge:srv:${n.id}';

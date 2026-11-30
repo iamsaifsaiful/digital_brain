@@ -128,7 +128,8 @@ void main() {
     brain.notifyListeners();
     await settle(t);
     expect(find.byKey(const Key('home-daily-ask')), findsNothing);
-    expect(assistantNotices(brain.data, DateTime(2026, 11, 23, 6), brain.assistantPrefs).firstWhere((n) => n.reminderId == morningTag).asks, isEmpty);
+    // Owner, 30 Nov: an empty day sends no morning note at all; any that comes has no question.
+    expect(assistantNotices(brain.data, DateTime(2026, 11, 23, 6), brain.assistantPrefs).where((n) => n.reminderId == morningTag).every((n) => n.asks.isEmpty), isTrue);
     debugDisableShadows = true;
   });
 

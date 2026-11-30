@@ -782,6 +782,7 @@ class _NoticesPageState extends State<NoticesPage> {
     final c = Palette.of(context);
     final title = TextEditingController();
     final body = TextEditingController();
+    final link = TextEditingController();
     var aud = 'all';
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -796,6 +797,7 @@ class _NoticesPageState extends State<NoticesPage> {
             const SizedBox(height: 12),
             TextField(controller: title, maxLength: 120, decoration: const InputDecoration(labelText: 'শিরোনাম', border: OutlineInputBorder())),
             TextField(controller: body, maxLength: 400, maxLines: 2, decoration: const InputDecoration(labelText: 'লেখা', border: OutlineInputBorder())),
+            TextField(controller: link, maxLength: 300, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'লিংক (ঐচ্ছিক)', hintText: 'https://…', border: OutlineInputBorder())),
             const SizedBox(height: 4),
             SegmentedButton<String>(
               segments: const [
@@ -814,7 +816,7 @@ class _NoticesPageState extends State<NoticesPage> {
       ),
     );
     if (ok != true || title.text.trim().isEmpty) return;
-    final n = await widget.guard(() => widget.api.pushNow(title.text.trim(), body.text.trim(), aud));
+    final n = await widget.guard(() => widget.api.pushNow(title.text.trim(), body.text.trim(), aud, link: link.text.trim()));
     if (n != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${bn(n)}টা ফোনে পাঠানো হলো')));
   }
 

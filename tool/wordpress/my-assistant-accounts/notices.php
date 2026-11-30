@@ -33,6 +33,7 @@ function ma_note_install() {
         audience varchar(10) NOT NULL DEFAULT 'all',
         cond varchar(24) NOT NULL DEFAULT '',
         mic tinyint(1) NOT NULL DEFAULT 1,
+        link varchar(300) NOT NULL DEFAULT '',
         active tinyint(1) NOT NULL DEFAULT 1,
         created_at datetime NOT NULL,
         PRIMARY KEY  (id)
@@ -50,6 +51,19 @@ function ma_note_install() {
         PRIMARY KEY  (id),
         UNIQUE KEY notice_day (notice_id, day)
     ) " . $wpdb->get_charset_collate() . ';');
+}
+
+/** An http(s) address for a notification, or '' (owner, 30 Nov: a link the member can tap). */
+function ma_note_link($v) {
+    $v = trim((string) $v);
+    if ($v === '') {
+        return '';
+    }
+    if (!preg_match('#^https?://#i', $v)) {
+        $v = 'https://' . $v;
+    }
+    $u = esc_url_raw($v, ['http', 'https']);
+    return strlen($u) <= 300 && wp_parse_url($u, PHP_URL_HOST) ? $u : '';
 }
 
 function ma_note_runs_table() {
@@ -76,6 +90,8 @@ function ma_nlog_install() {
         source varchar(8) NOT NULL DEFAULT 'plan',
         kind varchar(40) NOT NULL DEFAULT '',
         title varchar(160) NOT NULL DEFAULT '',
+        body varchar(400) NOT NULL DEFAULT '',
+        link varchar(300) NOT NULL DEFAULT '',
         at datetime NOT NULL,
         status varchar(12) NOT NULL DEFAULT 'planned',
         created_at datetime NOT NULL,
@@ -86,13 +102,16 @@ function ma_nlog_install() {
 }
 
 /** One line in the log. $at is UTC 'Y-m-d H:i:s'. */
-function ma_nlog_add($user_id, $source, $kind, $title, $at, $status) {
+function ma_nlog_add($user_id, $source, $kind, $title, $at, $status, $body = '', $link = '') {
     global $wpdb;
     $wpdb->insert(ma_nlog_table(), [
         'user_id' => (int) $user_id,
         'source' => $source,
         'kind' => substr(preg_replace('/[^a-z0-9_:]/', '', strtolower((string) $kind)), 0, 40),
         'title' => mb_substr((string) $title, 0, 160),
+        // A push's whole message and link, so the app's নোটিফিকেশন page can show it in full (owner, 30 Nov).
+        'body' => mb_substr((string) $body, 0, 400),
+        'link' => ma_note_link($link),
         'at' => $at,
         'status' => $status,
         'created_at' => gmdate('Y-m-d H:i:s'),
@@ -152,12 +171,12 @@ function ma_nlog_mine(WP_REST_Request $req) {
         return new WP_Error('session', 'sign in again', ['status' => 401]);
     }
     $rows = $wpdb->get_results($wpdb->prepare(
-        'SELECT kind, title, at, status FROM ' . ma_nlog_table() . " WHERE user_id = %d AND source = 'push' AND at >= %s ORDER BY at DESC LIMIT 100",
+        'SELECT kind, title, body, link, at, status FROM ' . ma_nlog_table() . " WHERE user_id = %d AND source = 'push' AND at >= %s ORDER BY at DESC LIMIT 100",
         (int) $member['id'], gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS)
     ), ARRAY_A);
     $out = [];
     foreach ($rows as $r) {
-        $out[] = ['kind' => $r['kind'], 'title' => $r['title'], 'at' => str_replace(' ', 'T', $r['at']) . 'Z', 'status' => $r['status']];
+        $out[] = ['kind' => $r['kind'], 'title' => $r['title'], 'body' => (string) $r['body'], 'link' => (string) $r['link'], 'at' => str_replace(' ', 'T', $r['at']) . 'Z', 'status' => $r['status']];
     }
     return ['pushes' => $out];
 }
@@ -297,6 +316,7 @@ function ma_note_list(WP_REST_Request $req) {
             'until' => $r['end_date'],
             'cond' => $r['cond'],
             'mic' => (bool) $r['mic'],
+            'link' => (string) ($r['link'] ?? ''),
         ];
         if (!empty($pushed_ok) && $r['cond'] === '') {
             $pushed[] = (int) $r['id'];
@@ -334,6 +354,7 @@ add_action('admin_post_ma_note_save', function () {
         'audience' => isset($o['audience'][$aud]) ? $aud : 'all',
         'cond' => isset($o['cond'][$cond]) ? $cond : '',
         'mic' => !empty($_POST['mic']) ? 1 : 0,
+        'link' => ma_note_link(wp_unslash($_POST['link'] ?? '')),
         'active' => 1,
     ];
     if ($data['title'] === '') {
@@ -451,9 +472,9 @@ function ma_note_tick() {
         $failed = 0;
         foreach (ma_note_push_targets($n['audience']) as $uid => $tokens) {
             $members++;
-            $k = ma_push_send($tokens, $n['title'], $n['body'], ['type' => 'server', 'id' => (string) $n['id'], 'mic' => $n['mic'] ? '1' : '0']);
+            $k = ma_push_send($tokens, $n['title'], $n['body'], ['type' => 'server', 'id' => (string) $n['id'], 'mic' => $n['mic'] ? '1' : '0', 'link' => (string) ($n['link'] ?? '')]);
             $k > 0 ? $sent++ : $failed++;
-            ma_nlog_add($uid, 'push', 'server', $n['title'], gmdate('Y-m-d H:i:s', $now), $k > 0 ? 'sent' : 'failed');
+            ma_nlog_add($uid, 'push', 'server', $n['title'], gmdate('Y-m-d H:i:s', $now), $k > 0 ? 'sent' : 'failed', $n['body'], (string) ($n['link'] ?? ''));
         }
         $wpdb->update(ma_note_runs_table(), ['members' => $members, 'sent' => $sent, 'failed' => $failed], ['id' => $run]);
         $done++;

@@ -383,6 +383,7 @@ function ma_acc_render_notices($v) {
             <p class="muted">সাথে সাথে সদস্যদের ফোনে পুশ যাবে (অ্যাপ বন্ধ থাকলেও)।</p>
             <label>শিরোনাম<input type="text" name="title" maxlength="120" required></label>
             <label>লেখা<input type="text" name="body" maxlength="400"></label>
+            <label>লিংক (ঐচ্ছিক)<input type="url" name="link" maxlength="300" placeholder="https://play.google.com/store/apps/details?id=…"></label>
             <label>কাকে<select name="audience"><?php foreach (ma_note_options()['audience'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
             <div class="ma-dialog-actions"><button type="button" class="ma-btn ghost" data-close>বাতিল</button><button class="ma-btn" type="submit" data-confirm="এখনই পাঠাবেন?"><?php echo ma_ui_icon('send', 15); ?> পাঠান</button></div>
         </form>
@@ -398,7 +399,7 @@ function ma_ui_render_mine($v, $post) {
     $mine = $v['notices'] ?? [];
     ?>
     <section class="ma-card">
-        <p class="muted ma-pad" style="padding-top:16px">শর্ত ছাড়া নোটিফিকেশন সার্ভার নিজে ঠিক সময়ে পুশ করে (অ্যাপ বন্ধ থাকলেও যায়)। শর্ত দিলে ফোন নিজে দেখে দেখায় — সদস্যের “চুপ থাকার সময়” আর দিনের সীমা মেনে।</p>
+        <p class="muted ma-pad" style="padding-top:16px">শর্ত ছাড়া নোটিফিকেশন সার্ভার নিজে ঠিক সময়ে পুশ করে (অ্যাপ বন্ধ থাকলেও যায়)। শর্ত দিলে ফোন নিজে দেখে দেখায়। আপনার বানানো নোটিফিকেশন সবাই পান — সদস্যের “চুপ থাকার সময়” বা দিনের সীমা এগুলোতে খাটে না।</p>
         <?php if (!$mine) : ?>
             <div class="ma-empty">
                 <div class="ma-empty-art" aria-hidden="true"><?php echo ma_ui_icon('bell', 30); ?></div>
@@ -443,6 +444,7 @@ function ma_ui_note_dialog($post) {
             <h3>নোটিফিকেশন</h3>
             <label>শিরোনাম<input type="text" name="title" data-f="title" maxlength="120" required placeholder="আজকের কাজের লিস্ট করেছেন?"></label>
             <label>লেখা<input type="text" name="body" data-f="body" maxlength="400" placeholder="চাপুন আর বলুন — কাল কী কী করবেন, লিখে রাখবো।"></label>
+            <label>লিংক (ঐচ্ছিক)<input type="url" name="link" data-f="link" maxlength="300" placeholder="https://… — চাপলে অ্যাপে নোটিফিকেশনটা খুলবে, সেখানে “লিংক খুলুন” বোতাম থাকবে"></label>
             <div class="ma-ai-row three">
                 <label>কখন<select name="kind" data-f="kind"><?php foreach ($o['kind'] as $k => $l) : ?><option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></option><?php endforeach; ?></select></label>
                 <label>সময়<input type="time" name="at_time" data-f="at_time" required></label>

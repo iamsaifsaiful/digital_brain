@@ -1,3 +1,4 @@
+import 'notification_settings.dart';
 import 'notice_screen.dart';
 import 'family_screen.dart' show FamilyScreen;
 import 'look_settings.dart' show LookSettings;
@@ -363,6 +364,8 @@ class _MoreScreenState extends State<MoreScreen> {
         child: Rows(children: [
           linkRow(Icons.notifications_none_rounded, tr('নোটিফিকেশন প্যানেল'),
               sub: tr('কোনটি কখন আসবে, আগে কী এসেছে'), onTap: () => push(const NoticeScreen())),
+          linkRow(Icons.tune_rounded, tr('কোন নোটিফিকেশন আসবে'),
+              sub: tr('সকালের সারাংশের সময়, স্বাস্থ্যের প্রশ্ন, চুপ থাকার সময় — আলাদা আলাদা সুইচ'), onTap: () => push(const NotificationSettingsScreen())),
           linkRow(Icons.notifications_active_outlined, tr('রিমাইন্ডার ঠিকমতো বাজবে তো?'), sub: tr('ফোনের সেটিং দেখে নিন, ১ মিনিটে পরীক্ষা করুন'), onTap: () => push(const ReminderCheckScreen())),
           switchRow(Icons.alarm_rounded, tr('অ্যালার্মের মতো বাজবে'), tr('বন্ধ না করা পর্যন্ত, ফোন পকেটে থাকলেও শোনা যায়'), brain.alarmInsistent,
               (v) => brain.setAlarmInsistent(v)),

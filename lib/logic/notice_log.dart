@@ -106,9 +106,13 @@ List<Map<String, Object?>> planForServer(List<NoticeEvent> plan) => [
 
 /// A push our server sent this member (from its log).
 class PushRecord {
-  const PushRecord({required this.at, required this.title, required this.kind, required this.status});
+  const PushRecord({required this.at, required this.title, required this.kind, required this.status, this.body = '', this.link = ''});
   final DateTime at;
   final String title;
+
+  /// The whole message and its web address (plugin 1.0.16 and later; '' before).
+  final String body;
+  final String link;
   final String kind;
 
   /// 'sent', 'no_device' or 'failed'.
@@ -118,6 +122,7 @@ class PushRecord {
     if (j is! Map) return null;
     final at = DateTime.tryParse('${j['at']}');
     if (at == null) return null;
-    return PushRecord(at: at.toLocal(), title: '${j['title'] ?? ''}', kind: '${j['kind'] ?? ''}', status: '${j['status'] ?? ''}');
+    return PushRecord(
+        at: at.toLocal(), title: '${j['title'] ?? ''}', kind: '${j['kind'] ?? ''}', status: '${j['status'] ?? ''}', body: '${j['body'] ?? ''}', link: '${j['link'] ?? ''}');
   }
 }

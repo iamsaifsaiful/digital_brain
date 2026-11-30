@@ -7,6 +7,7 @@ import '../ui/forms.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../logic/pro.dart' show medicalOff;
+import '../logic/proactive.dart' show noticeCapDefault;
 
 /// সেটিংস › নোটিফিকেশন: every kind of note the assistant sends by itself,
 /// each with its own switch, and the two rules that keep them welcome —
@@ -61,16 +62,24 @@ class NotificationSettingsScreen extends StatelessWidget {
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 32), children: [
               InfoBanner(
                 icon: Icons.notifications_active_outlined,
-                text: tr('সহকারী নিজে থেকে শুধু কাজের কথাই জানায় — দিনে অল্প কয়েকটা, রাতে চুপ। যেটা লাগবে না, বন্ধ করে দিন। অ্যালার্ম আর আপনার রাখা রিমাইন্ডার এই নিয়মের বাইরে, সেগুলো সবসময় ঠিক সময়ে বাজবে।'),
+                text: tr('সহকারী নিজে থেকে শুধু আপনার নিজের জিনিসের কথা জানায় — দিনে অল্প কয়েকটা, রাতে চুপ। যেটা লাগবে না, বন্ধ করে দিন। অ্যালার্ম আর আপনার রাখা রিমাইন্ডার এই নিয়মের বাইরে, সেগুলো সবসময় ঠিক সময়ে বাজবে।'),
               ),
               const SizedBox(height: 16),
               SectionTitle(tr('প্রতিদিন')),
               Panel(
                 child: Rows(children: [
-                  sw(Icons.wb_sunny_outlined, tr('সকালের সারাংশ'), tr('আজকের রিমাইন্ডার, কাজ, ছুটি আর বিশেষ দিন'), brain.morningOn, (v) => brain.setPref('morning_on', v),
+                  sw(Icons.wb_sunny_outlined, tr('সকালের সারাংশ'), tr('আজকের রিমাইন্ডার, কাজ, গতকালের খরচ আর আবহাওয়া — কিছু না থাকলে আসবে না'), brain.morningOn, (v) => brain.setPref('morning_on', v),
                       extra: brain.morningOn ? timeLink(brain.morningAt, (m) => brain.setPref('morning_at', m)) : null),
                   sw(Icons.nights_stay_outlined, tr('রাতের সারাংশ'), tr('শুধু কাজ বাকি থাকলে — এক চাপে কালকে সরানো যায়'), brain.nightOn, (v) => brain.setPref('night_on', v),
                       extra: brain.nightOn ? timeLink(brain.nightAt, (m) => brain.setPref('night_at', m)) : null),
+                ]),
+              ),
+              const SizedBox(height: 16),
+              SectionTitle(tr('স্বাস্থ্যের দুটো প্রশ্ন')),
+              Panel(
+                child: Rows(children: [
+                  sw(Icons.bedtime_outlined, tr('কত ঘণ্টা ঘুমালেন'), tr('সকালের সারাংশের সাথে, এক ট্যাপে উত্তর'), brain.flag('ask_sleep', true), (v) => brain.setPref('ask_sleep', v)),
+                  sw(Icons.water_drop_outlined, tr('কত গ্লাস পানি খেলেন'), tr('রাতে একবার, এক ট্যাপে উত্তর'), brain.flag('ask_water', true), (v) => brain.setPref('ask_water', v)),
                 ]),
               ),
               const SizedBox(height: 16),
@@ -88,24 +97,22 @@ class NotificationSettingsScreen extends StatelessWidget {
               SectionTitle(tr('পরিকল্পনা ও খেয়াল')),
               Panel(
                 child: Rows(children: [
-                  sw(Icons.event_note_outlined, tr('পরিকল্পনা জানতে চাওয়া'), tr('ছুটির আগের সন্ধ্যা, নতুন সপ্তাহ, নতুন মাস আর রাতে কালকের জন্য — চাপলেই মাইক খুলবে'), brain.flag('n_plan', true),
+                  sw(Icons.event_note_outlined, tr('পরিকল্পনা জানতে চাওয়া'), tr('ছুটির আগের সন্ধ্যা, নতুন সপ্তাহ, নতুন মাস, রাতে কালকের জন্য আর আজকের খরচ লেখা — চাপলেই মাইক খুলবে'), brain.flag('n_plan', false),
                       (v) => brain.setPref('n_plan', v)),
-                  sw(Icons.lightbulb_outline_rounded, tr('নিজের তথ্য দেখে মনে করানো'), tr('আজকের খরচ লেখা হয়নি, কোনো খাতে খরচ বেশি, পরশু জন্মদিন, বেতন এলে সঞ্চয়, ঈদ-রমজান ১০ দিন আগে'),
+                  sw(Icons.lightbulb_outline_rounded, tr('নিজের তথ্য দেখে মনে করানো'), tr('কোনো খাতে খরচ বেশি, পরশু জন্মদিন, বেতন এলে সঞ্চয়, ঈদ-রমজান ১০ দিন আগে'),
                       brain.flag('n_smart', true), (v) => brain.setPref('n_smart', v)),
-                  sw(Icons.campaign_outlined, tr('অ্যাপের খবর ও পরামর্শ'), tr('My Assistant থেকে মাঝে মাঝে কাজের কথা মনে করানো আর নতুন সুবিধার খবর'), brain.flag('n_news', true),
-                      (v) => brain.setPref('n_news', v)),
                 ]),
               ),
               const SizedBox(height: 16),
               SectionTitle(tr('দিন ও উৎসব')),
               Panel(
                 child: Rows(children: [
-                  sw(Icons.mosque_outlined, tr('জুমার দিন'), tr('শুক্রবার সকাল ১১টায় — জুমা মোবারক'), brain.flag('n_jumuah', true), (v) => brain.setPref('n_jumuah', v)),
-                  sw(Icons.celebration_outlined, tr('উৎসবের শুভেচ্ছা'), tr('ঈদ, নববর্ষ, বিজয় দিবস — সেদিন সকালে'), brain.flag('n_festival', true), (v) => brain.setPref('n_festival', v)),
-                  sw(Icons.health_and_safety_outlined, tr('মৌসুমি স্বাস্থ্য পরামর্শ'), tr('মাসে একবার — ডেঙ্গু, গরম, শীতের সময় কী করবেন'), brain.flag('n_health', true), (v) => brain.setPref('n_health', v)),
-                  sw(Icons.format_quote_rounded, tr('আজকের অর্থ-কথা'), tr('প্রতিদিন সকাল ৯:১৫-এ টাকা-পয়সা নিয়ে একটা ভালো কথা'), brain.flag('n_quote', true), (v) => brain.setPref('n_quote', v)),
+                  sw(Icons.mosque_outlined, tr('জুমার দিন'), tr('শুক্রবার সকাল ১১টায় — জুমা মোবারক'), brain.flag('n_jumuah', false), (v) => brain.setPref('n_jumuah', v)),
+                  sw(Icons.celebration_outlined, tr('উৎসবের শুভেচ্ছা'), tr('ঈদ, নববর্ষ, বিজয় দিবস — সেদিন সকালে'), brain.flag('n_festival', false), (v) => brain.setPref('n_festival', v)),
+                  sw(Icons.health_and_safety_outlined, tr('মৌসুমি স্বাস্থ্য পরামর্শ'), tr('মাসে একবার — ডেঙ্গু, গরম, শীতের সময় কী করবেন'), brain.flag('n_health', false), (v) => brain.setPref('n_health', v)),
+                  sw(Icons.format_quote_rounded, tr('আজকের অর্থ-কথা'), tr('প্রতিদিন সকাল ৯:১৫-এ টাকা-পয়সা নিয়ে একটা ভালো কথা'), brain.flag('n_quote', false), (v) => brain.setPref('n_quote', v)),
                   sw(Icons.handyman_outlined, tr('ঘরের মেরামত'), tr('ছুটির দিন সকাল ১০টায় — ঘরের যা যা ঠিক করা বাকি'), brain.flag('n_fix', true), (v) => brain.setPref('n_fix', v)),
-                  sw(Icons.waving_hand_outlined, tr('অনেক দিন না খুললে'), tr('৩ দিন অ্যাপ না খুললে শুধু একবার মনে করাবে'), brain.flag('n_comeback', true), (v) => brain.setPref('n_comeback', v)),
+                  sw(Icons.waving_hand_outlined, tr('অনেক দিন না খুললে'), tr('৩ দিন অ্যাপ না খুললে শুধু একবার মনে করাবে'), brain.flag('n_comeback', false), (v) => brain.setPref('n_comeback', v)),
                 ]),
               ),
               const SizedBox(height: 16),
@@ -151,13 +158,15 @@ class NotificationSettingsScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       SegTabs<int>(
                         items: [for (final n in [1, 2, 3, 5]) (n, bnDigits(n))],
-                        value: brain.number('daily_cap', 3),
+                        value: brain.number('daily_cap', noticeCapDefault),
                         onChanged: (v) => brain.setPref('daily_cap', v),
                       ),
                     ]),
                   ),
                 ]),
               ),
+              const SizedBox(height: 12),
+              Text(tr('My Assistant থেকে পাঠানো জরুরি খবর (যেমন নতুন আপডেট) সবাই পান — এগুলো এই নিয়মের বাইরে।'), style: body(12.5, color: C.muted, height: 1.45)),
             ]),
           ),
         ]),

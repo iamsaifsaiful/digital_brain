@@ -1608,8 +1608,14 @@ void main() {
       expect(n.firstWhere((x) => x.reminderId == nudgeDay2).title, contains('পরশু রিমার জন্মদিন'));
       expect(n.firstWhere((x) => x.reminderId == nudgeSalary).at, DateTime(2026, 10, 16, 10));
 
-      final quiet = assistantNotices(AppData(cash: [for (final day in [10, 12, 14]) CashEntry(kind: CashKind.expense, amount: 100, date: DateTime(2026, 10, day))]), now, smart);
-      expect(quiet.firstWhere((x) => x.reminderId == nudgeNoCash).at, DateTime(2026, 10, 15, 20, 30));
+      // Owner, 30 Nov: "আজকের খরচ লিখবেন?" is an ask, so it goes with the plan switch.
+      final quietData = AppData(cash: [for (final day in [10, 12, 14]) CashEntry(kind: CashKind.expense, amount: 100, date: DateTime(2026, 10, day))]);
+      expect(assistantNotices(quietData, now, smart).where((x) => x.reminderId == nudgeNoCash), isEmpty);
+      const asking = AssistantPrefs(morningOn: false, nightOn: false, nudgesOn: false, jumuah: false, health: false, festival: false, weekly: false, streak: false, comeback: false, plan: true, dailyCap: 20);
+      final quiet = assistantNotices(quietData, now, asking);
+      // 20:30, or later when another ask of the evening sits there (30 minutes apart).
+      final noCash = quiet.firstWhere((x) => x.reminderId == nudgeNoCash).at;
+      expect(noCash.day == 15 && !noCash.isBefore(DateTime(2026, 10, 15, 20, 30)), isTrue, reason: '$noCash');
 
       final beforeEid = assistantNotices(AppData(), DateTime(2026, 5, 1), smart);
       expect(beforeEid.firstWhere((x) => x.title.contains('ঈদুল আজহা')).at, DateTime(2026, 5, 18, 10));

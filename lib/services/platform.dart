@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 /// What opened the app, other than the launcher icon: a share from another
 /// app, the phone's assistant gesture, or the home-screen widget's mic.
 class Launch {
-  const Launch({this.action = '', this.text = '', this.files = const []});
+  const Launch({this.action = '', this.text = '', this.files = const [], this.data = const {}});
 
-  /// 'share', 'assist', 'voice' or ''.
+  /// 'share', 'assist', 'voice', 'push:' and a type, or ''.
   final String action;
   final String text;
   final List<SharedFile> files;
+
+  /// A tapped notification from our server ('push:notice'): its 'title',
+  /// 'body', 'link' and 'kind', to be shown in full once the app is open.
+  final Map<String, String> data;
   bool get isEmpty => action.isEmpty && text.isEmpty && files.isEmpty;
 }
 
@@ -46,7 +50,13 @@ class AppPlatform {
         files.add(SharedFile('${f['name'] ?? 'file'}', '${f['mime'] ?? 'application/octet-stream'}', f['bytes'] as Uint8List));
       }
     }
-    return Launch(action: '${a['action'] ?? ''}', text: '${a['text'] ?? ''}', files: files);
+    final data = a['data'];
+    return Launch(
+      action: '${a['action'] ?? ''}',
+      text: '${a['text'] ?? ''}',
+      files: files,
+      data: data is Map ? {for (final e in data.entries) '${e.key}': '${e.value ?? ''}'} : const {},
+    );
   }
 
   /// On Wi-Fi or another network that does not count data (false on mobile

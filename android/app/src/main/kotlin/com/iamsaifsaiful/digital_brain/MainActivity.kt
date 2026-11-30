@@ -214,6 +214,17 @@ class MainActivity : FlutterFragmentActivity() {
                     i.removeExtra("type")
                     i.removeExtra("mic")
                     mapOf("action" to if (mic) "voice" else "push:$type")
+                } else if (type != null && type != "locate" && !(i.getStringExtra("title") ?: "").isEmpty()) {
+                    // Any other notification from us (the admin's, news, Premium):
+                    // opened in full once the app is unlocked (owner, 30 Nov).
+                    val data = mapOf(
+                        "kind" to type,
+                        "title" to (i.getStringExtra("title") ?: ""),
+                        "body" to (i.getStringExtra("body") ?: ""),
+                        "link" to (i.getStringExtra("link") ?: ""),
+                    )
+                    for (k in listOf("push", "type", "mic", "title", "body", "link")) i.removeExtra(k)
+                    mapOf("action" to "push:notice", "data" to data)
                 } else null
             }
         }

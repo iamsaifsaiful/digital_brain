@@ -32,7 +32,7 @@ class PushService : FirebaseMessagingService() {
         // in the foreground they arrive here.
         val n = message.notification ?: return
         val type = message.data["type"] ?: ""
-        show(this, n.title ?: "My Assistant", n.body ?: "", if (type == "server" && message.data["mic"] == "1") "server_mic" else type)
+        show(this, n.title ?: "My Assistant", n.body ?: "", if (type == "server" && message.data["mic"] == "1") "server_mic" else type, message.data["link"] ?: "")
     }
 
     override fun onNewToken(token: String) {
@@ -61,11 +61,15 @@ class PushService : FirebaseMessagingService() {
             })
         }
 
-        fun show(context: Context, title: String, body: String, type: String) {
+        fun show(context: Context, title: String, body: String, type: String, link: String = "") {
             channel(context)
+            // The whole message rides along, so a tap opens it in full in the app (owner, 30 Nov).
             val open = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra("push", type)
+                putExtra("title", title)
+                putExtra("body", body)
+                putExtra("link", link)
             }
             val pi = PendingIntent.getActivity(context, title.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val nb = NotificationCompat.Builder(context, CHANNEL)

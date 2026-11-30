@@ -21,6 +21,11 @@ import 'phrases.dart';
 import 'server_notices.dart';
 import 'spend_health.dart';
 import 'money_quotes.dart';
+import 'weather.dart' show DayCast, weatherWords;
+
+/// The app's own nudges a day, unless the member picks another number
+/// (owner, 30 Nov: was 3; fewer, so the ones that come are worth it).
+const noticeCapDefault = 2;
 
 /// The morning summary rings at 9 unless the member picks a time (owner, 28 Oct; was 8).
 const defaultMorningAt = 8 * 60;
@@ -68,7 +73,6 @@ class AssistantPrefs {
     this.donorNext,
     this.lastBackup,
     this.server = const [],
-    this.news = true,
     this.docAlerts = true,
     this.dueAlerts = true,
     this.quote = true,
@@ -79,7 +83,12 @@ class AssistantPrefs {
     this.askSleep = false,
     this.askWater = false,
     this.askDone = const {},
+    this.casts = const [],
   });
+
+  /// The days ahead's weather for the user's place, when the app has it
+  /// (a line in the morning summary; owner, 30 Nov).
+  final List<DayCast> casts;
 
   /// The morning sleep and night water questions (logic/daily_ask.dart), and
   /// which are answered or skipped today.
@@ -102,10 +111,9 @@ class AssistantPrefs {
   /// On days off: the things at home waiting to be fixed.
   final bool homeFix;
 
-  /// Notifications from our website (see logic/server_notices.dart), and
-  /// whether the user wants them (সেটিংস › নোটিফিকেশন).
+  /// Notifications from our website (see logic/server_notices.dart): they
+  /// always go (owner, 30 Nov), so there is no switch for them.
   final List<ServerNotice> server;
-  final bool news;
 
   /// Pro: paper expiry notes, and the "money owed for a month" nudges.
   final bool docAlerts;
@@ -272,6 +280,38 @@ String morningText(AppData d, DateTime day) {
   return parts.join(' ');
 }
 
+/// Yesterday's personal spending, for the morning summary.
+int spentOn(AppData d, DateTime day) {
+  final dd = dayOnly(day);
+  return d.cash.where((e) => e.projectId == null && e.kind == CashKind.expense && dayOnly(e.date) == dd).fold(0, (a, e) => a + e.amount);
+}
+
+/// "আবহাওয়া: ১৮°–২৭°, রোদ।" for [day], from [casts] ('' when not known).
+String weatherLine(List<DayCast> casts, DateTime day) {
+  final c = casts.where((x) => dayOnly(x.date) == dayOnly(day)).firstOrNull;
+  if (c == null) return '';
+  final rain = c.rain >= 40 ? trf(' বৃষ্টির সম্ভাবনা {0}%।', [bnDigits(c.rain)]) : '';
+  return trf('আবহাওয়া: {0}°–{1}°, {2}।', [bnDigits(c.min.round()), bnDigits(c.max.round()), weatherWords(c.code)]) + rain;
+}
+
+/// The one morning "আজকের দিন" note (owner, 30 Nov): the day's own
+/// things (holiday, special days, reminders, to-dos, medicine running out),
+/// yesterday's spending, and the weather — or null when the day holds
+/// nothing of the member's own (no note at all; the weather alone is not
+/// worth waking the phone for).
+String? morningBrief(AppData d, DateTime day, {List<DayCast> casts = const []}) {
+  final own = morningText(d, day);
+  final empty = own == tr('আজ কোনো কাজ রাখা নেই। দিনটা ভালো কাটুক।');
+  final spent = spentOn(d, dayOnly(day).subtract(const Duration(days: 1)));
+  final parts = <String>[
+    if (!empty) own,
+    if (spent > 0) trf('গতকাল খরচ {0}।', [taka(spent)]),
+  ];
+  if (parts.isEmpty) return null;
+  final w = weatherLine(casts, day);
+  return [...parts, if (w.isNotEmpty) w].join('\n');
+}
+
 DateTime _at(DateTime day, int minutes) => DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
 
 /// The quiet notifications for the summaries and nudges, from [now] on,
@@ -281,7 +321,8 @@ DateTime _at(DateTime day, int minutes) => DateTime(day.year, day.month, day.day
 List<PlannedNotice> assistantNotices(AppData d, DateTime now, AssistantPrefs p) {
   final all = [
     ..._summaries(d, now, p), ..._nudges(d, now, p), ..._extras(d, now, p), ..._plans(d, now, p), ..._noticed(d, now, p),
-    if (p.news && p.nudgesOn) ...serverNotices(p.server, d, now, lastOpen: p.lastOpen),
+    // The admin's own notifications go to everyone (owner, 30 Nov): no switch turns them off.
+    ...serverNotices(p.server, d, now, lastOpen: p.lastOpen),
   ];
   // The admin's rules: off, for some members only, another time or wording.
   final ruled = p.rules.kinds.isEmpty ? all : [for (final n in all) _ruled(n, p, now)].whereType<PlannedNotice>().toList();
@@ -314,7 +355,7 @@ const noticeGap = Duration(minutes: 30);
 /// One that finds no room that day (it would run into the quiet hours or the
 /// next day) is left out — it is a nudge, not a reminder.
 List<PlannedNotice> _spaced(List<PlannedNotice> list, AssistantPrefs p) {
-  bool fixed(String t) => t == morningTag || t == nightTag || t == askWaterTag || t.startsWith(nudgePrayer) || t.startsWith(nudgeRamadan) || t.startsWith('${nudgeHabit}ask:');
+  bool fixed(String t) => isServerTag(t) || t == morningTag || t == nightTag || t == askWaterTag || t.startsWith(nudgePrayer) || t.startsWith(nudgeRamadan) || t.startsWith('${nudgeHabit}ask:');
   final placed = <DateTime>[for (final n in list) if (fixed(n.reminderId)) n.at];
   final out = <PlannedNotice>[for (final n in list) if (fixed(n.reminderId)) n];
   final rest = [for (final n in list) if (!fixed(n.reminderId)) n]
@@ -368,7 +409,9 @@ PlannedNotice? _ruled(PlannedNotice n, AssistantPrefs p, DateTime now) {
 
 /// Summaries at the user's own times, and prayer/Ramadan times they asked
 /// for, are never held back or counted.
+/// The admin's notifications keep their own time too (owner, 30 Nov).
 bool _chosenByUser(String tag) =>
+    isServerTag(tag) ||
     tag.startsWith('${nudgeHabit}ask:') || tag == askWaterTag ||
     tag.startsWith(nudgeQuote) || tag.startsWith(nudgeFix) || tag == morningTag || tag == nightTag || tag.startsWith(nudgePrayer) || tag.startsWith(nudgeRamadan) || tag.startsWith(nudgeDonor);
 
@@ -407,11 +450,15 @@ List<PlannedNotice> _summaries(AppData d, DateTime now, AssistantPrefs p) {
       final day = today.add(Duration(days: i));
       final at = _at(day, p.morningAt);
       if (!at.isAfter(now)) continue;
+      final brief = morningBrief(d, day, casts: p.casts);
+      final ask = sleepAsked(d, day, now, p);
+      // Nothing of the member's own that day, and no question: no note (owner, 30 Nov).
+      if (brief == null && !ask) continue;
       out.add(PlannedNotice(
         id: stableId('$morningTag:${dayKey(day)}'),
         at: at,
         title: hello,
-        body: sleepAsked(d, day, now, p) ? '${morningText(d, day)}\n\n$sleepAskLine' : morningText(d, day),
+        body: brief == null ? sleepAskLine : (ask ? '$brief\n\n$sleepAskLine' : brief),
         reminderId: morningTag,
         gentle: true,
         asks: sleepAsked(d, day, now, p) ? askButtons(DailyAsk.sleep) : const [],
@@ -942,7 +989,9 @@ List<PlannedNotice> _noticed(AppData d, DateTime now, AssistantPrefs p) {
   // No spending written today (for someone who writes it down most days).
   final personal = [for (final e in d.cash) if (e.projectId == null) e];
   final recentDays = {for (final e in personal) if (!e.date.isBefore(today.subtract(const Duration(days: 14)))) dayKey(e.date)};
-  if (recentDays.length >= 3 && !personal.any((e) => dayOnly(e.date) == today)) {
+  // A daily ask, not news from the member's own records (owner, 30 Nov): it
+  // goes with "পরিকল্পনা জানতে চাওয়া", off unless the member turns it on.
+  if (p.plan && recentDays.length >= 3 && !personal.any((e) => dayOnly(e.date) == today)) {
     add(nudgeNoCash, dayKey(today), _at(today, 20 * 60 + 30), tr('আজকের খরচগুলো লিখে রাখবেন?'), tr('এক কথায় বললেই হবে, যেমন “বাজারে ৫০০ টাকা”।'));
   }
 

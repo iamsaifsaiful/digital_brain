@@ -13,6 +13,7 @@ import '../logic/lang.dart';
 import '../logic/ledger.dart' show totals;
 import '../logic/add_nudges.dart';
 import '../logic/money_quotes.dart';
+import '../logic/keep_going.dart';
 import '../logic/phrases.dart' show possessive;
 import '../logic/sky_light.dart';
 import '../logic/spend_health.dart';
@@ -97,6 +98,8 @@ class HomePage extends StatelessWidget {
           // Morning: the night's sleep; night: the day's water (owner, 22 Nov).
           const DailyAskCard(),
           const TodaySections(),
+          // Owner, 30 Nov: a reason of the member's own to come back, in place of more notifications.
+          const KeepGoingCard(),
           const _MoneyCard(),
           // আজকের অর্থ-কথা right under the money (owner, 24 Oct night).
           const SizedBox(height: 16),
@@ -556,6 +559,40 @@ class _HomeHeroState extends State<HomeHero> {
       const SizedBox(width: 5),
       Text(f.second, style: style),
     ]);
+  }
+}
+
+/// One slim line: days in a row the member kept their records, and what
+/// this month left over (hidden when neither is worth saying).
+class KeepGoingCard extends StatelessWidget {
+  const KeepGoingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final brain = BrainScope.of(context);
+    final now = brain.services.now();
+    final days = keptDays(brain.data, now);
+    // Without accounts the money card's "হাতে থাকল" already says it: not twice.
+    final saved = cashOnHand(brain.data) != null ? savedThisMonth(brain.data, now) : 0;
+    if (days < 2 && saved <= 0) return const SizedBox.shrink();
+    final parts = [
+      if (days >= 2) trf('টানা {0} দিন হিসাব রাখছেন', [bnDigits(days)]),
+      if (saved > 0) trf('এ মাসে বাঁচল {0}', [taka(saved)]),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        key: const Key('home-keep-going'),
+        onTap: () => goToTab(context, ShellTab.money),
+        padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+        child: Row(children: [
+          Icon(days >= 2 ? Icons.local_fire_department_rounded : Icons.savings_outlined, size: 19, color: days >= 2 ? C.orange : C.green),
+          const SizedBox(width: 9),
+          Expanded(child: Text(parts.join(' · '), maxLines: 2, style: body(13, weight: FontWeight.w600))),
+          Icon(Icons.chevron_right_rounded, size: 18, color: C.muted),
+        ]),
+      ),
+    );
   }
 }
 

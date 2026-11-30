@@ -143,7 +143,8 @@ void main() {
 
   test('the admin controls the app\'s own notifications: off, who, time, wording, how many', () {
     final now = DateTime(2026, 10, 27, 6); // Tuesday morning
-    final d = AppData();
+    // Something for the day (owner, 30 Nov: an empty day has no morning note).
+    final d = AppData(tasks: [Task(title: 'ব্যাংকে যাওয়া')]);
     String quoteTitle(List<dynamic> l) => l.firstWhere((n) => n.reminderId == nudgeQuote).title as String;
     final plain = assistantNotices(d, now, const AssistantPrefs(name: 'সাইফ'));
     final today = plain.where((n) => n.at.day == 27).toList();

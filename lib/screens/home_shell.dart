@@ -17,6 +17,7 @@ import 'biz/biz_customers.dart';
 import 'biz/biz_home.dart';
 import 'biz/biz_sales.dart';
 import 'biz/biz_stock.dart';
+import 'notice_choice.dart' show offerNoticeChoice;
 import 'update_screen.dart' show offerUpdate;
 import '../logic/lang.dart';
 
@@ -56,7 +57,12 @@ class HomeShellState extends State<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) BrainScope.read(context).services.voice.warmUp();
       // A newer version on Google Play: its page, once per opening (update_screen.dart).
-      if (mounted) offerUpdate(context);
+      if (mounted) {
+        offerUpdate(context).whenComplete(() {
+          // Which notifications to get, asked once (owner, 30 Nov).
+          if (mounted) offerNoticeChoice(context);
+        });
+      }
     });
   }
 

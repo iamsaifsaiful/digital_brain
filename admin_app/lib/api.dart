@@ -353,7 +353,8 @@ class Api {
   /// A bKash message read on this phone (pasted, or found in the inbox): only the four fields.
   Future<String> bkashManual(Map<String, dynamic> item) async => '${(await _send('POST', '/admin/bkash/manual', item))['status_label'] ?? ''}';
 
-  Future<int> pushNow(String title, String body, String audience) async => ((await _send('POST', '/admin/push', {'title': title, 'body': body, 'audience': audience}))['sent'] as num?)?.toInt() ?? 0;
+  Future<int> pushNow(String title, String body, String audience, {String link = ''}) async =>
+      ((await _send('POST', '/admin/push', {'title': title, 'body': body, 'audience': audience, if (link.isNotEmpty) 'link': link}))['sent'] as num?)?.toInt() ?? 0;
 
   // ── AI ও বোঝা ──
 

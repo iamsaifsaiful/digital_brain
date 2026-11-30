@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import 'logic/bn.dart';
 import 'logic/proactive.dart';
+import 'logic/server_notices.dart' show safeLink, serverNoticeFor;
+import 'screens/notice_screen.dart' show NoticeScreen, OpenNotice;
 import 'logic/daily_ask.dart';
 import 'logic/calendar_bd.dart' show placeNamed, sunTimes;
 import 'logic/sky_light.dart';
@@ -243,8 +245,24 @@ class _DigitalBrainAppState extends State<DigitalBrainApp> with WidgetsBindingOb
     final ctx = _nav.currentContext;
     if (p == null || nav == null || ctx == null || !brain.unlocked || brain.loadError != null) return;
     _pending = null;
+    void push(Widget w) {
+      nav.popUntil((r) => r.isFirst);
+      nav.push(MaterialPageRoute(builder: (_) => w));
+    }
+
     if (p is Launch) {
-      if (p.action == 'assist' || p.action == 'voice') {
+      if (p.action == 'push:notice') {
+        // Owner, 30 Nov: a tapped notification from us opens first, in full, with its link.
+        push(NoticeScreen(
+          open: OpenNotice(
+            at: brain.services.now(),
+            title: p.data['title'] ?? '',
+            body: p.data['body'] ?? '',
+            kind: p.data['kind']?.isNotEmpty == true ? p.data['kind']! : 'server',
+            link: safeLink(p.data['link'] ?? ''),
+          ),
+        ));
+      } else if (p.action == 'assist' || p.action == 'voice') {
         openVoice(ctx);
       } else if (p.action == 'push:blood') {
         nav.popUntil((r) => r.isFirst);
@@ -264,11 +282,17 @@ class _DigitalBrainAppState extends State<DigitalBrainApp> with WidgetsBindingOb
       return;
     }
     final id = '$p';
-    void push(Widget w) {
-      nav.popUntil((r) => r.isFirst);
-      nav.push(MaterialPageRoute(builder: (_) => w));
+    if (id.startsWith('nudge:srv:')) {
+      // The admin's notification, planned on this phone: shown in full first (owner, 30 Nov).
+      final n = serverNoticeFor(id, brain.serverNoticeList);
+      final e = brain.noticeHistory.where((x) => x.tag == id).firstOrNull;
+      push(NoticeScreen(
+        open: n == null && e == null
+            ? null
+            : OpenNotice(at: e?.at ?? brain.services.now(), title: n?.title ?? e!.title, body: n?.body ?? e!.body, link: n?.link ?? '', kind: 'server'),
+      ));
+      return;
     }
-
     if (id == 'quick:voice') {
       openVoice(ctx);
     } else if (id == 'emergency') {
