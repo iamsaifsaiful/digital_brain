@@ -84,7 +84,11 @@ class AssistantPrefs {
     this.askWater = false,
     this.askDone = const {},
     this.casts = const [],
+    this.morningOwn = false,
   });
+
+  /// The member picked the daily note's time themself (else it is learned; see [usualOpenTime]).
+  final bool morningOwn;
 
   /// The days ahead's weather for the user's place, when the app has it
   /// (a line in the morning summary; owner, 30 Nov).
@@ -294,12 +298,12 @@ String weatherLine(List<DayCast> casts, DateTime day) {
   return trf('আবহাওয়া: {0}°–{1}°, {2}।', [bnDigits(c.min.round()), bnDigits(c.max.round()), weatherWords(c.code)]) + rain;
 }
 
-/// The one morning "আজকের দিন" note (owner, 30 Nov): the day's own
-/// things (holiday, special days, reminders, to-dos, medicine running out),
-/// yesterday's spending, and the weather — or null when the day holds
-/// nothing of the member's own (no note at all; the weather alone is not
-/// worth waking the phone for).
-String? morningBrief(AppData d, DateTime day, {List<DayCast> casts = const []}) {
+/// The one daily "আজকের দিন" note (owner, 30 Nov): the day's own things
+/// (holiday, special days, reminders, to-dos, medicine running out),
+/// yesterday's spending, and the weather. Owner, 6 Dec: it comes every day
+/// ("নোটিফিকেশন না এলে অ্যাপের কথা ভুলে যাই") — on a day with nothing of the
+/// member's own, the weather and the day's thought about money instead.
+String morningBrief(AppData d, DateTime day, {List<DayCast> casts = const []}) {
   final own = morningText(d, day);
   final empty = own == tr('আজ কোনো কাজ রাখা নেই। দিনটা ভালো কাটুক।');
   final spent = spentOn(d, dayOnly(day).subtract(const Duration(days: 1)));
@@ -307,9 +311,28 @@ String? morningBrief(AppData d, DateTime day, {List<DayCast> casts = const []}) 
     if (!empty) own,
     if (spent > 0) trf('গতকাল খরচ {0}।', [taka(spent)]),
   ];
-  if (parts.isEmpty) return null;
   final w = weatherLine(casts, day);
+  if (parts.isEmpty) {
+    return [
+      if (w.isNotEmpty) w,
+      trf('আজকের অর্থ-কথা: {0}', [quoteText(quoteFor(day))]),
+      tr('আজ কিছু মনে রাখার থাকলে বলুন, লিখে রাখব।'),
+    ].join('\n');
+  }
   return [...parts, if (w.isNotEmpty) w].join('\n');
+}
+
+/// When the daily note comes, learned from when the member usually first
+/// opens the app (owner, 6 Dec: "দৈনিক এমন একটা সময় খুজে বের করতে হবে"):
+/// 15 minutes before the middle of the last days' first opens, on the
+/// quarter hour, between 7:30 in the morning and 9 at night. Null until
+/// three days are known.
+int? usualOpenTime(List<int> firstOpens) {
+  if (firstOpens.length < 3) return null;
+  final m = [...firstOpens]..sort();
+  final mid = m[m.length ~/ 2] - 15;
+  final q = (mid / 15).round() * 15;
+  return q.clamp(7 * 60 + 30, 21 * 60);
 }
 
 DateTime _at(DateTime day, int minutes) => DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
@@ -395,7 +418,7 @@ PlannedNotice? _ruled(PlannedNotice n, AssistantPrefs p, DateTime now) {
   }
   final m = r.minutes;
   // A summary time the member set themself stays theirs.
-  final ownTime = (n.reminderId == morningTag && p.morningAt != defaultMorningAt) || (n.reminderId == nightTag && p.nightAt != 21 * 60);
+  final ownTime = (n.reminderId == morningTag && p.morningOwn) || (n.reminderId == nightTag && p.nightAt != 21 * 60);
   if (m != null && !ownTime) {
     at = _at(dayOnly(at), m);
     if (!at.isAfter(now)) return null;
@@ -443,7 +466,13 @@ PlannedNotice _afterQuiet(PlannedNotice n, AssistantPrefs p) {
 List<PlannedNotice> _summaries(AppData d, DateTime now, AssistantPrefs p) {
   final out = <PlannedNotice>[];
   final today = dayOnly(now);
-  final hello = p.name.trim().isEmpty ? tr('সুপ্রভাত') : trf('সুপ্রভাত, {0}', [p.name.trim()]);
+  // The daily note's time may be learned (afternoon, evening): its greeting follows the clock.
+  String hello(int m) {
+    final h = m ~/ 60;
+    final g = h < 11 ? tr('সুপ্রভাত') : h < 15 ? tr('শুভ দুপুর') : h < 18 ? tr('শুভ বিকেল') : tr('শুভ সন্ধ্যা');
+    return p.name.trim().isEmpty ? g : '$g, ${p.name.trim()}';
+  }
+
 
   if (p.morningOn) {
     for (var i = 0; i < 3; i++) {
@@ -452,13 +481,11 @@ List<PlannedNotice> _summaries(AppData d, DateTime now, AssistantPrefs p) {
       if (!at.isAfter(now)) continue;
       final brief = morningBrief(d, day, casts: p.casts);
       final ask = sleepAsked(d, day, now, p);
-      // Nothing of the member's own that day, and no question: no note (owner, 30 Nov).
-      if (brief == null && !ask) continue;
       out.add(PlannedNotice(
         id: stableId('$morningTag:${dayKey(day)}'),
         at: at,
-        title: hello,
-        body: brief == null ? sleepAskLine : (ask ? '$brief\n\n$sleepAskLine' : brief),
+        title: hello(p.morningAt),
+        body: ask ? '$brief\n\n$sleepAskLine' : brief,
         reminderId: morningTag,
         gentle: true,
         asks: sleepAsked(d, day, now, p) ? askButtons(DailyAsk.sleep) : const [],

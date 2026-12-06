@@ -68,8 +68,11 @@ class NotificationSettingsScreen extends StatelessWidget {
               SectionTitle(tr('প্রতিদিন')),
               Panel(
                 child: Rows(children: [
-                  sw(Icons.wb_sunny_outlined, tr('সকালের সারাংশ'), tr('আজকের রিমাইন্ডার, কাজ, গতকালের খরচ আর আবহাওয়া — কিছু না থাকলে আসবে না'), brain.morningOn, (v) => brain.setPref('morning_on', v),
-                      extra: brain.morningOn ? timeLink(brain.morningAt, (m) => brain.setPref('morning_at', m)) : null),
+                  sw(Icons.wb_sunny_outlined, tr('প্রতিদিনের সারাংশ'), tr('প্রতিদিন একবার, আপনি সাধারণত যখন অ্যাপ খোলেন তার একটু আগে: আজকের রিমাইন্ডার, কাজ, গতকালের খরচ আর আবহাওয়া'), brain.morningOn, (v) => brain.setPref('morning_on', v),
+                      extra: brain.morningOn
+                          ? timeLink(brain.morningTime, (m) => brain.setPref('morning_at', m),
+                              label: brain.morningOwn ? null : tr('নিজে থেকে ঠিক করা সময়'))
+                          : null),
                   sw(Icons.nights_stay_outlined, tr('রাতের সারাংশ'), tr('শুধু কাজ বাকি থাকলে — এক চাপে কালকে সরানো যায়'), brain.nightOn, (v) => brain.setPref('night_on', v),
                       extra: brain.nightOn ? timeLink(brain.nightAt, (m) => brain.setPref('night_at', m)) : null),
                 ]),

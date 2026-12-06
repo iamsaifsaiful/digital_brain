@@ -46,7 +46,9 @@ class _NoticeChoice extends StatefulWidget {
 class _NoticeChoiceState extends State<_NoticeChoice> {
   late final Brain brain = BrainScope.read(context);
   late bool morning = brain.morningOn;
-  late int morningAt = brain.morningAt;
+  late int morningAt = brain.morningTime;
+  // Picked here: the member's own time; else learned from when they open the app (owner, 6 Dec).
+  late bool picked = brain.morningOwn;
   late bool night = brain.nightOn;
   late bool health = brain.flag('ask_sleep', true) || brain.flag('ask_water', true);
   late bool tips = brain.flag('n_quote') || brain.flag('n_festival') || brain.flag('n_jumuah') || brain.flag('n_health');
@@ -54,7 +56,7 @@ class _NoticeChoiceState extends State<_NoticeChoice> {
 
   Future<void> _save() async {
     await brain.setPref('morning_on', morning);
-    await brain.setPref('morning_at', morningAt);
+    if (picked) await brain.setPref('morning_at', morningAt);
     await brain.setPref('night_on', night);
     await brain.setPref('ask_sleep', health);
     await brain.setPref('ask_water', health);
@@ -95,18 +97,23 @@ class _NoticeChoiceState extends State<_NoticeChoice> {
           Panel(
             child: Rows(children: [
               _row(Icons.alarm_rounded, tr('রিমাইন্ডার আর ওষুধ'), tr('আপনার রাখা সময়ে সবসময় বাজবে'), true, null),
-              _row(Icons.wb_sunny_outlined, tr('সকালের "আজকের দিন"'), tr('আজকের কাজ, রিমাইন্ডার, গতকালের খরচ আর আবহাওয়া — কিছু না থাকলে আসবে না'), morning,
+              _row(Icons.wb_sunny_outlined, tr('প্রতিদিনের "আজকের দিন"'), tr('প্রতিদিন একবার: আজকের কাজ, রিমাইন্ডার, গতকালের খরচ আর আবহাওয়া'), morning,
                   (v) => setState(() => morning = v),
                   key: const Key('choice-morning'),
                   extra: morning
                       ? InkWell(
                           onTap: () async {
                             final m = await askTime(context, morningAt);
-                            if (m != null) setState(() => morningAt = m);
+                            if (m != null) {
+                              setState(() {
+                                morningAt = m;
+                                picked = true;
+                              });
+                            }
                           },
                           child: Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text(trf('সময়: {0} · বদলান', [minutesText(morningAt)]), style: body(13, weight: FontWeight.w600, color: C.green)),
+                            child: Text(picked ? trf('সময়: {0} · বদলান', [minutesText(morningAt)]) : tr('সময়: আপনি সাধারণত যখন অ্যাপ খোলেন, তার একটু আগে · বদলান'), style: body(13, weight: FontWeight.w600, color: C.green)),
                           ),
                         )
                       : null),

@@ -79,6 +79,7 @@ class _NoticeScreenState extends State<NoticeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markSeen());
     BrainScope.read(context).pushLog().then((p) {
       if (mounted) setState(() => _pushes = p);
     }).catchError((_) {});
@@ -88,6 +89,19 @@ class _NoticeScreenState extends State<NoticeScreen> {
         if (mounted) _open(o, BrainScope.read(context).services.now());
       });
     }
+  }
+
+  late final Brain _brain = BrainScope.read(context);
+
+  /// Looked at: the bell's dot on Home goes (owner, 6 Dec), however the page
+  /// was opened — the bell, আরও, or a tapped notification.
+  void _markSeen() => _brain.setPref('notices_seen', _brain.services.now().toIso8601String()).catchError((_) {});
+
+  @override
+  void dispose() {
+    // What came while the page was open was seen too (after the frame: no rebuilds mid-teardown).
+    Future.microtask(_markSeen);
+    super.dispose();
   }
 
   Future<void> _go(String link) async {

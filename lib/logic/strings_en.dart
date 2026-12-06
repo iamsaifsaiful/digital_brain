@@ -3,6 +3,15 @@
 // ignore_for_file: lines_longer_than_80_chars
 
 const enStrings = <String, String>{
+  // Owner, 6 Dec: the daily note every day, at a learned time.
+  'আজ কিছু মনে রাখার থাকলে বলুন, লিখে রাখব।': 'Anything to remember today? Tell me and I will write it down.',
+  'আজকের অর্থ-কথা: {0}': 'Today\'s thought on money: {0}',
+  'নিজে থেকে ঠিক করা সময়': 'Time chosen for you',
+  'প্রতিদিন একবার, আপনি সাধারণত যখন অ্যাপ খোলেন তার একটু আগে: আজকের রিমাইন্ডার, কাজ, গতকালের খরচ আর আবহাওয়া': 'Once a day, a little before you usually open the app: today\'s reminders, to-dos, yesterday\'s spending and the weather',
+  'প্রতিদিন একবার: আজকের কাজ, রিমাইন্ডার, গতকালের খরচ আর আবহাওয়া': 'Once a day: today\'s to-dos, reminders, yesterday\'s spending and the weather',
+  'প্রতিদিনের "আজকের দিন"': 'Daily "Your day"',
+  'প্রতিদিনের সারাংশ': 'Daily summary',
+  'সময়: আপনি সাধারণত যখন অ্যাপ খোলেন, তার একটু আগে · বদলান': 'Time: a little before you usually open the app · change',
   // Owner, 30 Nov: fewer, more useful notifications; links in our notices.
   ' বৃষ্টির সম্ভাবনা {0}%।': ' Chance of rain {0}%.',
   'My Assistant থেকে পাঠানো জরুরি খবর (যেমন নতুন আপডেট) সবাই পান — এগুলো এই নিয়মের বাইরে।': 'Important news from My Assistant (like a new update) reaches everyone — these rules do not apply to it.',

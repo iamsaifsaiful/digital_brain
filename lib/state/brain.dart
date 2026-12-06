@@ -1527,7 +1527,7 @@ class Brain extends ChangeNotifier {
   }
 
   /// Written often on their own (opening the app, time in it): no backup for these.
-  static const _quietKeys = {'last_open', 'open_days', 'usage_days', 'last_backup', 'place_hold'};
+  static const _quietKeys = {'last_open', 'open_days', 'open_mins', 'usage_days', 'last_backup', 'place_hold'};
 
   /// A setting that goes into backups changed: the automatic Drive backup runs again.
   Future<void> _settingSaved(String key) async {
@@ -1663,9 +1663,20 @@ class Brain extends ChangeNotifier {
     await _put('quick_questions', jsonEncode(q));
   }
 
+  /// The member set the daily note's time themself (in the settings or the first-run choice).
+  bool get morningOwn => flag('morning_own');
+
+  /// When the daily note comes: the member's own time, else learned from
+  /// when they usually first open the app (owner, 6 Dec), else 8:00.
+  int get morningTime => morningOwn ? morningAt : usualOpenTime(firstOpens) ?? morningAt;
+
+  /// Minutes after midnight of each recent day's first opening (the last 14 days).
+  List<int> get firstOpens => [for (final x in text('open_mins').split(',')) if (int.tryParse(x) != null) int.parse(x)];
+
   AssistantPrefs get assistantPrefs => AssistantPrefs(
         morningOn: morningOn,
-        morningAt: morningAt,
+        morningAt: morningTime,
+        morningOwn: morningOwn,
         nightOn: nightOn,
         nightAt: nightAt,
         nudgesOn: nudgesOn,
@@ -1721,6 +1732,9 @@ class Brain extends ChangeNotifier {
     // The last 30 days it was opened (a date each, nothing more).
     final days = [...openDays.map(dayKey).where((d) => d != dayKey(now)), dayKey(now)];
     await setPref('open_days', days.skip(days.length > 30 ? days.length - 30 : 0).join(','));
+    // When in the day it was first opened (owner, 6 Dec: the daily note comes a little before).
+    final mins = [...firstOpens, now.hour * 60 + now.minute];
+    await setPref('open_mins', mins.skip(mins.length > 14 ? mins.length - 14 : 0).join(','));
   }
 
   // ── How long the app is used (owner, 4 Nov: the site shows each member's
@@ -1929,6 +1943,10 @@ class Brain extends ChangeNotifier {
     'ask_sleep', 'ask_water', 'ask_done', 'ask_skips_sleep', 'ask_skips_water',
     // Owner, 24 Nov: কোম্পানির পরিসংখ্যান — off switch, the days not sent yet, first open told.
     'stats_off', 'stats_days', 'stats_first',
+    // Owner, 6 Dec: these were saved but never read back at start, so the
+    // "কোন নোটিফিকেশন চান?" sheet came on every opening and the bell's dot
+    // never went; and when the app is usually first opened (the daily note's time).
+    'notice_asked', 'notices_seen', 'open_mins', 'morning_own',
   ];
 
   bool flag(String key, [bool or = false]) => prefs[key] == null ? or : prefs[key] == 'true';
@@ -1993,6 +2011,9 @@ class Brain extends ChangeNotifier {
         morningOn = value as bool;
       case 'morning_at':
         morningAt = value as int;
+        // Chosen by the member: no longer learned from when they open the app.
+        prefs['morning_own'] = 'true';
+        await _put('morning_own', 'true');
       case 'night_on':
         nightOn = value as bool;
       case 'night_at':
@@ -3597,7 +3618,7 @@ class Brain extends ChangeNotifier {
     // প্রোফাইল
     'user_name', 'user_phone', 'district', 'auto_place', 'place_hold',
     // সহকারী
-    'morning_on', 'morning_at', 'night_on', 'night_at', 'nudges_on', 'carry_over', 'persona', 'business_mode', 'panel_mic', 'quick_questions',
+    'morning_on', 'morning_at', 'morning_own', 'notice_asked', 'night_on', 'night_at', 'nudges_on', 'carry_over', 'persona', 'business_mode', 'panel_mic', 'quick_questions',
     'speak_on', 'barge_in', 'tts_voice', 'alarm_insistent', 'ai_share_data', 'claude_api_key',
     // লক
     'auto_lock', 'bio_on',

@@ -166,7 +166,7 @@ void main() {
     final off = assistantNotices(d, now, const AssistantPrefs(rules: NoticeRules(kinds: {'nudge:quote': NoticeRule(on: false)})));
     expect(off.any((n) => n.reminderId == nudgeQuote), isFalse);
     // The member's own morning time stays theirs.
-    final own = assistantNotices(d, now, const AssistantPrefs(morningAt: 6 * 60 + 30, rules: NoticeRules(kinds: {'brief:morning': NoticeRule(at: '09:00')})));
+    final own = assistantNotices(d, now, const AssistantPrefs(morningAt: 6 * 60 + 30, morningOwn: true, rules: NoticeRules(kinds: {'brief:morning': NoticeRule(at: '09:00')})));
     expect(own.firstWhere((n) => n.reminderId == morningTag && n.at.day == 27).at.hour, 6);
     expect(quoteTitle(plain), 'আজকের অর্থ-কথা');
   });
