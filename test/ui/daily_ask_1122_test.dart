@@ -60,6 +60,10 @@ void main() {
     expect(morning.body, contains(sleepAskLine));
     expect(morning.asks.map((a) => a.$1), [askAction(DailyAsk.sleep, 7), askAction(DailyAsk.sleep, 8), askAction(DailyAsk.sleep, askSkip)]);
 
+    await t.ensureVisible(find.byKey(const Key('ask-sleep-7')));
+
+    await t.pump();
+
     await t.tap(find.byKey(const Key('ask-sleep-7')));
     await settle(t);
     expect(find.text('ঘুম ৭ ঘণ্টা — লেখা হলো'), findsOneWidget);
@@ -68,6 +72,8 @@ void main() {
 
     // Noon: gone, and not back the same day.
     rig.nowAt = DateTime(2026, 11, 22, 12, 5);
+    await t.ensureVisible(find.text('দেখুন'));
+    await t.pump();
     await t.tap(find.text('দেখুন'));
     await settle(t);
     Navigator.of(t.element(find.byType(HealthScreen))).pop();
@@ -84,9 +90,13 @@ void main() {
     final night = assistantNotices(brain.data, DateTime(2026, 11, 22, 20), brain.assistantPrefs).where((n) => n.asks.isNotEmpty && dayOnly(n.at) == DateTime(2026, 11, 22)).toList();
     expect(night.single.asks.map((a) => a.$2), ['৬ গ্লাস', '৮ গ্লাস', 'আজ না']);
     expect(find.text('আজ কত গ্লাস পানি খেলেন?'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('ask-water-6')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ask-water-6')));
     await settle(t);
     await _shot(t, '3-home-night');
+    await t.ensureVisible(find.byKey(const Key('ask-water-save')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ask-water-save')));
     await settle(t);
     expect(find.text('আজ ৬ গ্লাস পানি — লেখা হলো'), findsOneWidget);
@@ -112,6 +122,8 @@ void main() {
       rig.nowAt = DateTime(2026, 11, 19 + i, 8);
       brain.notifyListeners();
       await settle(t);
+      await t.ensureVisible(find.byKey(const Key('ask-skip-sleep')));
+      await t.pump();
       await t.tap(find.byKey(const Key('ask-skip-sleep')));
       await settle(t);
       expect(find.byKey(const Key('home-daily-ask')), findsNothing);
@@ -121,6 +133,8 @@ void main() {
     await settle(t);
     expect(find.text('কয়েক দিন উত্তর দেননি — প্রশ্নটা বন্ধ রাখব?'), findsOneWidget);
     await _shot(t, '6-offer-off');
+    await t.ensureVisible(find.byKey(const Key('ask-off-sleep')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ask-off-sleep')));
     await settle(t);
     expect(brain.askOn(DailyAsk.sleep), isFalse);
@@ -164,6 +178,8 @@ void main() {
     await settle(t);
     expect(find.text('আজ কত গ্লাস পানি খেলেন?'), findsOneWidget);
     await _shot(t, '8-skip-button');
+    await t.ensureVisible(find.byKey(const Key('ask-skip-water')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ask-skip-water')));
     await settle(t);
     expect(find.byKey(const Key('home-daily-ask')), findsNothing);

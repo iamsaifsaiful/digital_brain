@@ -83,7 +83,7 @@ void main() {
 
   testWidgets('দিনলিপি: habits, medicines, special days and ready lists sit at the bottom as chips, each with an example (owner, 3 Nov)', (t) async {
     await start(t);
-    await t.tap(find.text('দিনলিপি').last);
+    await t.tap(find.text('রিমাইন্ডার').last);
     await settle(t);
     final habits = find.byKey(const Key('diary-habits'));
     await t.scrollUntilVisible(habits, 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);

@@ -41,9 +41,11 @@ void main() {
         expect(find.byKey(const Key('home-next')), findsOneWidget);
         expect(find.byTooltip('ফোন করুন'), findsOneWidget);
         expect(find.byTooltip('পরে'), findsOneWidget);
-        await t.scrollUntilVisible(find.text('সব কাজ ও রিমাইন্ডার'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+        await t.scrollUntilVisible(find.text('সব রিমাইন্ডার'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
         await shot('home');
 
+        await t.tap(find.text('রিমাইন্ডার').last);
+        await settle(t);
         await t.tap(find.text('দিনলিপি').last);
         await settle(t);
         expect(find.byKey(const Key('diary-summary')), findsOneWidget);

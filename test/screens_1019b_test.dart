@@ -186,7 +186,8 @@ void main() {
     // A full swipe: the next tab, and its thumb there.
     await t.flingFrom(const Offset(300, 500), const Offset(-300, 0), 1500);
     await settle(t, 30);
-    expect((thumb().alignment as Alignment).x, 0);
+    // 14 Dec: রিমাইন্ডার has four tabs (আজ · সামনে · মিস · দিনলিপি).
+    expect((thumb().alignment as Alignment).x, closeTo(-1 / 3, 0.001));
     expect(shell.tabNow, ShellTab.diary);
   });
 }

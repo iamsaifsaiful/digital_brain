@@ -117,7 +117,7 @@ void main() {
     await rig0(t);
     final f = Flow(t, 'home');
     await f.step(find.text('সুপ্রভাত, সাইফুল'), press: false, below: 150);
-    await f.step(find.text('আজকের কাজ'), press: false, below: 250);
+    await f.step(find.text('আজকের রিমাইন্ডার'), press: false, below: 250);
     await f.step(find.text('টাকার হিসাব'), press: false, below: 230);
     await f.step(find.text('সামনের ছুটি'), press: false, below: 140);
     await f.step(find.byKey(const Key('home-tools')), press: false);
@@ -154,6 +154,8 @@ void main() {
     await rig0(t);
     final f = Flow(t, 'reminder');
     await f.step(find.text('যোগ করুন'));
+    // 14 Dec: কিসের রিমাইন্ডার? — কাজ.
+    await f.step(find.byKey(const Key('kind-task')), scroll: false);
     final title = field('যেমন: ক্লায়েন্টকে কোটেশন পাঠানো');
     await f.step(title, type: 'ডাক্তারের কাছে যাওয়া', field: title);
     await f.step(find.byKey(const Key('add-remind')));

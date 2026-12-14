@@ -18,6 +18,10 @@ import '../logic/repeat_text.dart';
 import '../logic/report.dart' show diarySpec, diaryFileName;
 import '../logic/templates.dart' show listTemplates;
 import '../ui/pdf_export.dart' show exportSpecPdf;
+import '../ui/forms.dart' show ChoiceChips;
+import '../logic/reminder_hub.dart';
+import 'alarm_screens.dart' show ReminderCheckScreen;
+import 'reminder_parts.dart';
 
 enum DiaryView { day, week, month }
 
@@ -47,8 +51,33 @@ class DiaryScreen extends StatefulWidget {
 }
 
 class _DiaryScreenState extends State<DiaryScreen> {
+  /// রিমাইন্ডার (owner, 14 Dec): আজ, সামনে and মিস of every kind; the old
+  /// দিনলিপি (day, week, month) as the last tab.
+  HubView _hub = HubView.today;
+  HubKind? _kind;
   DiaryView _view = DiaryView.day;
   DateTime? _picked;
+
+  @override
+  void initState() {
+    super.initState();
+    _asked();
+    hubViewAsked.addListener(_asked);
+  }
+
+  @override
+  void dispose() {
+    hubViewAsked.removeListener(_asked);
+    super.dispose();
+  }
+
+  /// Home asked for a list ("মিস হয়েছে", "এই সপ্তাহে").
+  void _asked() {
+    final v = hubViewAsked.value;
+    if (v == null) return;
+    hubViewAsked.value = null;
+    if (mounted) setState(() => _hub = v);
+  }
 
   /// Saturday of the week holding [d] (the Bangladesh week starts then).
   DateTime _weekStart(DateTime d) => weekStartOf(d);
@@ -58,18 +87,31 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final brain = BrainScope.of(context);
     final now = brain.services.now();
     final day = _picked ?? dayOnly(now);
+    final hub = hubOf(brain.data, now);
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     // "যোগ করুন" sits at the bottom, by the thumb, as on the other pages.
     return Stack(children: [
-      TabPages<DiaryView>(
-        items: [(DiaryView.day, tr('দৈনিক')), (DiaryView.week, tr('সাপ্তাহিক')), (DiaryView.month, tr('মাসিক'))],
-        value: _view,
-        onChanged: (v) => setState(() => _view = v),
+      TabPages<HubView>(
+        items: [
+          (HubView.today, hub.today.isEmpty ? tr('আজ') : trf('আজ · {0}', [bnDigits(hub.today.length)])),
+          (HubView.ahead, tr('সামনে')),
+          (HubView.missed, hub.missed.isEmpty ? tr('মিস') : trf('মিস · {0}', [bnDigits(hub.missed.length)])),
+          (HubView.diary, tr('দিনলিপি')),
+        ],
+        value: _hub,
+        onChanged: (v) => setState(() => _hub = v),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
         top: (tabs) => [
           TabTitle(
-            tr('দিনলিপি'),
-            sub: tr('দিনের কাজ, রিমাইন্ডার আর অভ্যাস'),
+            tr('রিমাইন্ডার'),
+            sub: tr('কাজ, টাকা, ডকুমেন্ট, ওষুধ আর অভ্যাস'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const Key('hub-check'),
+                tooltip: tr('রিমাইন্ডার ঠিকমতো বাজবে তো?'),
+                onPressed: () => push(const ReminderCheckScreen()),
+                icon: Icon(Icons.verified_user_outlined, color: C.ink),
+              ),
               // Owner, 22 Nov: "দিনলিপি পিডিএফ আকারে ডাউনলোড করার অপশন থাকবে".
               IconButton(
                 key: const Key('diary-pdf'),
@@ -79,30 +121,44 @@ class _DiaryScreenState extends State<DiaryScreen> {
               ),
               IconButton(
                 tooltip: tr('ক্যালেন্ডার'),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarScreen())),
+                onPressed: () => push(const CalendarScreen()),
                 icon: Icon(Icons.calendar_month_outlined, color: C.ink),
               ),
             ]),
           ),
           const SizedBox(height: 14),
           tabs,
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
         // Habits, medicines, special days and ready lists sit at the bottom
         // with an example each, so a new user sees what they are for (owner, 24 Oct).
         page: (view) => [
-          ...switch (view) {
-            DiaryView.day => _dayView(brain, day, now),
-            DiaryView.week => _weekView(brain, day, now),
-            DiaryView.month => _monthView(brain, day, now),
-          },
+          if (view == HubView.diary) ...[
+            ChoiceChips<DiaryView>(
+              items: [(DiaryView.day, tr('দৈনিক')), (DiaryView.week, tr('সাপ্তাহিক')), (DiaryView.month, tr('মাসিক'))],
+              value: _view,
+              onChanged: (v) => setState(() => _view = v),
+            ),
+            const SizedBox(height: 10),
+            ...switch (_view) {
+              DiaryView.day => _dayView(brain, day, now),
+              DiaryView.week => _weekView(brain, day, now),
+              DiaryView.month => _monthView(brain, day, now),
+            },
+          ] else ...[
+            HubKindChips(value: _kind, onChanged: (k) => setState(() => _kind = k)),
+            ...hubList(context, hub, view, _kind),
+            const SizedBox(height: 8),
+          ],
           _moreToKeep(),
         ],
       ),
       Positioned(
         right: 16,
         bottom: 16,
-        child: AddButton(key: const Key('diary-add'), label: tr('কাজ যোগ করুন'), onPressed: () => showAddSheet(context, day: _picked)),
+        child: _hub == HubView.diary
+            ? AddButton(key: const Key('diary-add'), label: tr('কাজ যোগ করুন'), onPressed: () => showAddSheet(context, day: _picked))
+            : AddButton(key: const Key('hub-add'), label: tr('রিমাইন্ডার'), onPressed: () => showReminderKinds(context)),
       ),
     ]);
   }
@@ -430,6 +486,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         onTap: () => setState(() {
           _picked = dayOnly(d);
           _view = DiaryView.day;
+          _hub = HubView.diary;
         }),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

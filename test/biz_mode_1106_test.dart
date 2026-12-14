@@ -53,7 +53,7 @@ void main() {
     await settle(t);
     expect(find.byType(BizHome), findsNothing);
     expect(find.byKey(const Key('more-business')), findsOneWidget);
-    expect(find.text('দিনলিপি'), findsWidgets);
+    expect(find.text('রিমাইন্ডার'), findsWidgets);
   });
 
   testWidgets('a sale: discount in percent works out live; on credit needs a customer and lands on their account', (t) async {

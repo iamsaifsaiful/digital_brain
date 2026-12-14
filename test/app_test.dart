@@ -219,7 +219,7 @@ Future<void> openTyping(WidgetTester t) async {
 void main() {
   testWidgets('first run: choose a PIN, then home', (t) async {
     final rig = await start(t);
-    expect(find.text('আজকের কাজ'), findsOneWidget);
+    expect(find.text('আজকের রিমাইন্ডার'), findsOneWidget);
     expect(await rig.services.lock.hasPin(), isTrue);
 
     // Lock and unlock again with a wrong, then the right PIN.
@@ -1227,6 +1227,9 @@ void main() {
     await settle(t);
     await t.tap(find.text('যোগ করুন'));
     await settle(t);
+    // 14 Dec: কিসের রিমাইন্ডার? first — কাজ.
+    await t.tap(find.byKey(const Key('kind-task')));
+    await settle(t);
     // Owner (24 Oct): the reminder starts off.
     expect(t.widget<SegTabs<bool>>(find.byKey(const Key('add-remind'))).value, isFalse);
     await t.tap(find.text('সময়মতো মনে করাবে'));
@@ -1467,7 +1470,7 @@ void main() {
           notes: [Note(title: 'রহিম ভবনের নকশা', body: 'রহিম ভবনের নকশা আলমারিতে', category: 'বাসা')],
         ));
     // Typing in the box at the bottom shows matches right above it…
-    await t.tap(find.text('বলুন বা লিখুন — “রবিনকে ৫০০ দিলাম”'));
+    await t.tap(find.text('বলুন বা লিখুন — “রবিনের কাছে ৫ হাজার টাকার রিমাইন্ডার দাও”'));
     await settle(t);
     await t.enterText(find.byType(TextField).last, 'র');
     await settle(t);
@@ -1488,6 +1491,9 @@ void main() {
 
   testWidgets('দিনলিপি shows today with the Bangla date, and the week', (t) async {
     await start(t, data: AppData(reminders: [Reminder(title: 'ওষুধ', date: DateTime(2026, 10, 9), hour: 20)]));
+    // 14 Dec: দিনলিপি is the last tab of রিমাইন্ডার.
+    await t.tap(find.text('রিমাইন্ডার').last);
+    await settle(t);
     await t.tap(find.text('দিনলিপি').last);
     await settle(t);
     expect(find.textContaining('২৪ আশ্বিন'), findsWidgets);

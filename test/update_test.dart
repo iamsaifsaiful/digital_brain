@@ -95,6 +95,8 @@ void main() {
 
   testWidgets('দিনলিপি: the add button is at the bottom and makes a to-do, not a reminder', (t) async {
     final rig = await start(t);
+    await t.tap(find.text('রিমাইন্ডার').last);
+    await settle(t);
     await t.tap(find.text('দিনলিপি').last);
     await settle(t);
     final add = find.byKey(const Key('diary-add'));
@@ -467,7 +469,7 @@ void main() {
     await rig.brain.saveCash(CashEntry(kind: CashKind.expense, amount: 250, category: 'বাজার', date: rig.brain.services.now()));
     await settle(t);
     expect(find.textContaining(', সাইফ'), findsOneWidget);
-    expect(find.text('আজকের কাজ'), findsOneWidget);
+    expect(find.text('আজকের রিমাইন্ডার'), findsOneWidget);
     expect(find.text('টাকার হিসাব'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home-stat-spent')), matching: find.textContaining('২৫০')), findsWidgets);
     // The floating "কিছু যুক্ত করুন" sits over the bottom: bring the card to the middle first.

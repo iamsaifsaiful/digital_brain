@@ -655,10 +655,12 @@ class _SubCard extends StatelessWidget {
 }
 
 /// A new subscription, or [old] changed (or paused, or deleted).
-Future<void> editSubscription(BuildContext context, Subscription? old) async {
+/// [bill]: opened as বিল ও পেমেন্ট (owner, 14 Dec), with the usual bills
+/// to pick and [title] filled in.
+Future<void> editSubscription(BuildContext context, Subscription? old, {bool bill = false, String? title}) async {
   final brain = BrainScope.read(context);
   final now = brain.services.now();
-  final name = TextEditingController(text: old?.name ?? '');
+  final name = TextEditingController(text: old?.name ?? title ?? '');
   final amount = TextEditingController(text: old == null ? '' : '${old.amount}');
   var cycle = old?.cycle ?? SubCycle.monthly;
   var next = old?.next ?? DateTime(now.year, now.month + (now.day > 5 ? 1 : 0), 5);
@@ -672,10 +674,12 @@ Future<void> editSubscription(BuildContext context, Subscription? old) async {
         padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(old == null ? tr('নতুন সাবস্ক্রিপশন') : tr('সাবস্ক্রিপশন বদলান'), style: display(20, weight: 700)),
+            Text(old != null ? tr('সাবস্ক্রিপশন বদলান') : (bill ? tr('বিল ও পেমেন্ট') : tr('নতুন সাবস্ক্রিপশন')), style: display(20, weight: 700)),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final t in [tr('ইন্টারনেট'), tr('ডিশ/কেবল'), tr('মোবাইল প্যাকেজ'), tr('নেটফ্লিক্স'), tr('ইউটিউব প্রিমিয়াম'), tr('জিম')])
+              for (final t in bill
+                  ? [tr('বিদ্যুৎ বিল'), tr('গ্যাস বিল'), tr('পানির বিল'), tr('বাড়িভাড়া'), tr('ইন্টারনেট'), tr('স্কুল/কোচিং ফি'), tr('ক্রেডিট কার্ড বিল'), tr('মোবাইল রিচার্জ')]
+                  : [tr('ইন্টারনেট'), tr('ডিশ/কেবল'), tr('মোবাইল প্যাকেজ'), tr('নেটফ্লিক্স'), tr('ইউটিউব প্রিমিয়াম'), tr('জিম')])
                 ActionChip(label: Text(t), onPressed: () => set(() => name.text = t)),
             ]),
             FieldLabel(tr('নাম')),
@@ -709,6 +713,17 @@ Future<void> editSubscription(BuildContext context, Subscription? old) async {
               const SizedBox(height: 8),
               SwitchListTile(contentPadding: EdgeInsets.zero, value: paused, onChanged: (v) => set(() => paused = v), title: Text(tr('আপাতত বন্ধ'), style: body(15))),
             ],
+            const SizedBox(height: 12),
+            // Owner, 14 Dec: payments are reminders — said where it is set.
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: C.greenTint, borderRadius: BorderRadius.circular(12)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.notifications_active_outlined, size: 18, color: C.green),
+                const SizedBox(width: 8),
+                Expanded(child: Text(tr('আগের দিন আর শেষ দিনে সকাল ৯টায় মনে করাবে। নোটিফিকেশনে “পরিশোধ করেছি” চাপলে খরচে উঠবে, পরের তারিখ বসে যাবে।'), style: body(12.5, height: 1.5))),
+              ]),
+            ),
             const SizedBox(height: 14),
             PrimaryButton(label: tr('রাখুন'), onPressed: () => Navigator.pop(ctx, true)),
             if (old != null)

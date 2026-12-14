@@ -1,12 +1,14 @@
 import '../logic/repeat_text.dart';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, DartPluginRegistrant;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -300,6 +302,10 @@ abstract class Notifier {
   /// Rings once, [after] from now (a snooze or the "test" button).
   Future<void> ringOnce(String reminderId, String title, String body, Duration after);
 
+  /// Reminders whose "হয়ে গেছে" was pressed on the notification while the
+  /// app was closed (each given once).
+  Future<List<String>> takeDone();
+
   /// Stops the sound of a reminder that is ringing now.
   Future<void> stopRinging(String reminderId);
 
@@ -372,8 +378,10 @@ NotificationDetails _details({required bool insistent, required bool repeating, 
                 AndroidNotificationAction('stop', tr('আর বাজবে না'), showsUserInterface: true),
               ]
             : [
+                // Owner, 14 Dec: "হয়ে গেছে" ticks the to-do; later in 10 minutes or an hour.
+                AndroidNotificationAction('done', tr('হয়ে গেছে')),
                 AndroidNotificationAction('snooze', tr('১০ মিনিট পর')),
-                AndroidNotificationAction('dismiss', tr('হয়ে গেছে')),
+                AndroidNotificationAction('snooze:60', tr('১ ঘণ্টা পর')),
               ],
       ),
     );
@@ -407,6 +415,15 @@ NotificationDetails _gentleDetails(String body, [List<(String, String)> asks = c
 Future<void> onNoticeActionInBackground(NotificationResponse r) async {
   // "snooze" (the notification's ১০ মিনিট পরে) or "snooze:5" / "snooze:60" from the alarm page (AlarmActivity.kt).
   final a = r.actionId ?? '';
+  if (a == 'done') {
+    // The app may be closed: kept in a small file, ticked when it opens.
+    final info = NoticeInfo.parse(r.payload);
+    try {
+      DartPluginRegistrant.ensureInitialized();
+    } catch (_) {}
+    if (info != null) await keepDoneFromNotice(info.reminderId);
+    return;
+  }
   if (a != 'snooze' && !a.startsWith('snooze:')) return;
   final minutes = a == 'snooze' ? 10 : (int.tryParse(a.substring(7)) ?? 10).clamp(1, 24 * 60);
   final info = NoticeInfo.parse(r.payload);
@@ -418,6 +435,30 @@ Future<void> onNoticeActionInBackground(NotificationResponse r) async {
     await _ring(plugin, info.reminderId, info.title, info.body, Duration(minutes: minutes), insistent: true, sound: info.sound);
   } catch (e) {
     debugPrint('Snooze failed: $e');
+  }
+}
+
+/// The reminders whose "হয়ে গেছে" was pressed while the app was closed.
+Future<File> _doneFile() async => File('${(await getApplicationSupportDirectory()).path}/notice_done.txt');
+
+Future<void> keepDoneFromNotice(String reminderId) async {
+  try {
+    await (await _doneFile()).writeAsString('$reminderId\n', mode: FileMode.append, flush: true);
+  } catch (e) {
+    debugPrint('Could not keep a done reminder: $e');
+  }
+}
+
+/// Those kept by [keepDoneFromNotice], taken (the file is emptied).
+Future<List<String>> takeDoneFromNotices() async {
+  try {
+    final f = await _doneFile();
+    if (!await f.exists()) return const [];
+    final ids = (await f.readAsLines()).map((l) => l.trim()).where((l) => l.isNotEmpty).toSet().toList();
+    await f.delete();
+    return ids;
+  } catch (_) {
+    return const [];
   }
 }
 
@@ -512,11 +553,13 @@ class NotificationService implements Notifier {
   void _onResponse(NotificationResponse r) {
     final info = NoticeInfo.parse(r.payload);
     if (info == null) return;
-    if (r.actionId == 'snooze') {
-      ringOnce(info.reminderId, info.title, info.body, const Duration(minutes: 10));
+    final a = r.actionId ?? '';
+    if (a == 'snooze' || a.startsWith('snooze:')) {
+      final minutes = a == 'snooze' ? 10 : (int.tryParse(a.substring(7)) ?? 10).clamp(1, 24 * 60);
+      ringOnce(info.reminderId, info.title, info.body, Duration(minutes: minutes));
       return;
     }
-    if (r.actionId == 'dismiss') return;
+    if (a == 'dismiss') return;
     tapped.value = NoticeTap(info, action: r.actionId);
   }
 
@@ -716,6 +759,9 @@ class NotificationService implements Notifier {
       debugPrint('panel mic: $e');
     }
   }
+
+  @override
+  Future<List<String>> takeDone() => takeDoneFromNotices();
 
   @override
   Future<void> ringOnce(String reminderId, String title, String body, Duration after) async {
@@ -952,6 +998,16 @@ class FakeNotifier implements Notifier {
 
   @override
   Future<void> openAppSettings() async {}
+
+  /// Set by a test: "হয়ে গেছে" pressed while the app was closed.
+  List<String> doneWaiting = [];
+
+  @override
+  Future<List<String>> takeDone() async {
+    final out = doneWaiting;
+    doneWaiting = [];
+    return out;
+  }
 
   @override
   Future<void> ringOnce(String reminderId, String title, String body, Duration after) async => rung.add(title);

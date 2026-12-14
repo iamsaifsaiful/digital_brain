@@ -378,7 +378,7 @@ const noticeGap = Duration(minutes: 30);
 /// One that finds no room that day (it would run into the quiet hours or the
 /// next day) is left out — it is a nudge, not a reminder.
 List<PlannedNotice> _spaced(List<PlannedNotice> list, AssistantPrefs p) {
-  bool fixed(String t) => isServerTag(t) || t == morningTag || t == nightTag || t == askWaterTag || t.startsWith(nudgePrayer) || t.startsWith(nudgeRamadan) || t.startsWith('${nudgeHabit}ask:');
+  bool fixed(String t) => isServerTag(t) || t.startsWith(nudgeBill) || t.startsWith(nudgeDoc) || t == morningTag || t == nightTag || t == askWaterTag || t.startsWith(nudgePrayer) || t.startsWith(nudgeRamadan) || t.startsWith('${nudgeHabit}ask:');
   final placed = <DateTime>[for (final n in list) if (fixed(n.reminderId)) n.at];
   final out = <PlannedNotice>[for (final n in list) if (fixed(n.reminderId)) n];
   final rest = [for (final n in list) if (!fixed(n.reminderId)) n]
@@ -436,6 +436,8 @@ PlannedNotice? _ruled(PlannedNotice n, AssistantPrefs p, DateTime now) {
 bool _chosenByUser(String tag) =>
     isServerTag(tag) ||
     tag.startsWith('${nudgeHabit}ask:') || tag == askWaterTag ||
+    // Money and papers are reminders, not nudges: never capped (owner, 14 Dec).
+    tag.startsWith(nudgeBill) || tag.startsWith(nudgeDoc) ||
     tag.startsWith(nudgeQuote) || tag.startsWith(nudgeFix) || tag == morningTag || tag == nightTag || tag.startsWith(nudgePrayer) || tag.startsWith(nudgeRamadan) || tag.startsWith(nudgeDonor);
 
 int _rank(String tag) {

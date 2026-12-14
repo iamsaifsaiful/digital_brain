@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import 'logic/bn.dart';
 import 'logic/proactive.dart';
+import 'logic/reminder_hub.dart' show nudgePay, nudgeExp, payAction;
+import 'screens/money_hub.dart' show SubscriptionsScreen;
 import 'logic/server_notices.dart' show safeLink, serverNoticeFor;
 import 'screens/notice_screen.dart' show NoticeScreen, OpenNotice;
 import 'logic/daily_ask.dart';
@@ -323,8 +325,10 @@ class _DigitalBrainAppState extends State<DigitalBrainApp> with WidgetsBindingOb
       }
     } else if (id.startsWith(nudgeDue)) {
       push(PersonScreen(person: id.substring(nudgeDue.length)));
-    } else if (id.startsWith(nudgeDoc)) {
+    } else if (id.startsWith(nudgeDoc) || id.startsWith(nudgeExp)) {
       push(const ExpiryScreen());
+    } else if (id.startsWith(nudgePay)) {
+      push(const SubscriptionsScreen());
     } else if (id.startsWith(nudgeMed)) {
       push(const MedicinesScreen());
     } else if (id.startsWith(nudgeBill)) {
@@ -364,6 +368,24 @@ class _DigitalBrainAppState extends State<DigitalBrainApp> with WidgetsBindingOb
     final t = brain.services.notifier.tapped.value;
     final nav = _nav.currentState;
     if (t == null || nav == null || _alarmOpen) return;
+    // "হয়ে গেছে" on a reminder (app open): its to-do ticked, nothing to open.
+    if (t.action == 'done') {
+      brain.services.notifier.tapped.value = null;
+      await brain.whenLoaded();
+      final ticked = await brain.doneFromNotice(t.info.reminderId);
+      final ctx = _nav.currentContext;
+      if (ticked && ctx != null && ctx.mounted) toast(ctx, trf('“{0}” — হয়ে গেছে', [t.info.title]));
+      return;
+    }
+    // "পরিশোধ করেছি" on a bill: paid, written as an expense, next date set.
+    if (t.action == payAction) {
+      brain.services.notifier.tapped.value = null;
+      await brain.whenLoaded();
+      final paid = await brain.payFromNotice(t.info.reminderId);
+      final ctx = _nav.currentContext;
+      if (paid && ctx != null && ctx.mounted) toast(ctx, tr('পরিশোধ হলো — খরচে লেখা হয়েছে, পরের তারিখ বসেছে'));
+      return;
+    }
     // "৭ ঘণ্টা", "৬ গ্লাস" on the morning or night notification: written down, nothing to open.
     final ask = parseAskAction(t.action);
     if (ask != null) {

@@ -50,6 +50,8 @@ import 'package:path_provider/path_provider.dart';
 import '../logic/parser.dart';
 import '../logic/plan.dart';
 import '../logic/proactive.dart';
+import '../logic/reminder_hub.dart';
+import '../logic/upcoming.dart' show upcomingCosts;
 import '../logic/pro.dart';
 import '../logic/notice_log.dart';
 import '../logic/server_notices.dart';
@@ -2758,6 +2760,7 @@ class Brain extends ChangeNotifier {
     if (loadError == null) usageStart();
     if (loadError == null) await purgeTrash();
     refreshAccount();
+    if (loadError == null) await _takeDoneFromNotices();
     await _reschedule();
     if (loadError == null) await _showStanding();
   }
@@ -2803,7 +2806,36 @@ class Brain extends ChangeNotifier {
   /// and whenever the app comes back): yesterday's undone to-dos move to today first.
   Future<void> refreshNotices() async {
     await carryOverTasks();
+    if (loaded && loadError == null) await _takeDoneFromNotices();
     await _reschedule();
+  }
+
+  /// "হয়ে গেছে" pressed on reminders' notifications while the app was closed.
+  Future<void> _takeDoneFromNotices() async {
+    try {
+      for (final id in await services.notifier.takeDone()) {
+        await doneFromNotice(id);
+      }
+    } catch (_) {}
+  }
+
+  /// "হয়ে গেছে" on a reminder's notification: the to-do it belongs to is
+  /// ticked (owner, 14 Dec). A reminder of its own has nothing more to do.
+  Future<bool> doneFromNotice(String reminderId) async {
+    final t = data.tasks.where((x) => x.reminderId == reminderId && !x.done).firstOrNull;
+    if (t == null) return false;
+    await setTaskDone(t, true);
+    return true;
+  }
+
+  /// "পরিশোধ করেছি" on a bill's notification: paid from its account today,
+  /// and the next date one cycle on. False when it is no longer there.
+  Future<bool> payFromNotice(String tag) async {
+    if (!tag.startsWith(nudgePay)) return false;
+    final s = data.subscriptions.where((x) => x.id == tag.substring(nudgePay.length)).firstOrNull;
+    if (s == null) return false;
+    await paySubscription(s);
+    return true;
   }
 
   /// The notifications that stay: the emergency card and the panel mic.
@@ -2821,7 +2853,7 @@ class Brain extends ChangeNotifier {
     if (!loaded || loadError != null) return Future.value();
     final now = services.now();
     _oneOff.removeWhere((n) => !n.at.isAfter(now.subtract(const Duration(minutes: 1))));
-    final all = [...plannedNotices(data.reminders, now), ...assistantNotices(data, now, assistantPrefs), ..._oneOff];
+    final all = [...plannedNotices(data.reminders, now), ...dueNotices(data, now), ...assistantNotices(data, now, assistantPrefs), ..._oneOff];
     _updateWidget(now);
     _notePlan(all, now);
     return _scheduling = _scheduling.then((_) async {
@@ -2909,6 +2941,9 @@ class Brain extends ChangeNotifier {
     final lines = [
       for (final r in upcoming.take(3)) '⏰ ${bnTime(r.hour, r.minute)} ${r.title}',
       for (final t in tasksLeft(data, today).take(3 - (upcoming.length > 3 ? 3 : upcoming.length))) '☐ ${t.title}',
+      // Money due today or tomorrow (owner, 14 Dec: reminders first).
+      for (final u in upcomingCosts(data, now, days: 1).where((u) => !u.date.isBefore(today)).take(2))
+        '৳ ${u.date == today ? tr('আজ') : tr('কাল')} ${u.title} ${taka(u.amount)}',
     ];
     final bd = banglaDate(now);
     AppPlatform.updateWidget({

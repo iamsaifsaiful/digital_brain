@@ -211,7 +211,7 @@ class _AssistantBarState extends State<AssistantBar> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
-                          hintText: widget.hint ?? tr('বলুন বা লিখুন — “রবিনকে ৫০০ দিলাম”'),
+                          hintText: widget.hint ?? tr('বলুন বা লিখুন — “রবিনের কাছে ৫ হাজার টাকার রিমাইন্ডার দাও”'),
                           hintStyle: body(13.5, color: C.muted),
                         ),
                       ),

@@ -276,7 +276,7 @@ class _Nav extends StatelessWidget {
           ]
         : const [
             (ShellTab.home, Icons.home_outlined, 'হোম'),
-            (ShellTab.diary, Icons.description_outlined, 'দিনলিপি'),
+            (ShellTab.diary, Icons.notifications_none_rounded, 'রিমাইন্ডার'),
             (ShellTab.money, Icons.account_balance_wallet_outlined, 'হিসাব'),
             (ShellTab.store, Icons.inventory_2_outlined, 'আমার ফাইল'),
             (ShellTab.more, Icons.menu_rounded, 'আরও'),

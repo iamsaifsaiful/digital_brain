@@ -40,6 +40,7 @@ import 'family_screen.dart';
 import 'health_hub.dart';
 import 'health_screens.dart' show MedicinesScreen;
 import 'home_screen.dart';
+import 'reminder_parts.dart' show DueTiles;
 import 'home_shell.dart';
 import 'notes_screen.dart';
 import 'notice_screen.dart';
@@ -94,10 +95,13 @@ class HomePage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Owner, 14 Dec: the app is about reminders — they come first,
+          // right under the picture; everything else as it was, below.
+          const TodaySections(),
+          const DueTiles(),
           const HomeAttention(),
           // Morning: the night's sleep; night: the day's water (owner, 22 Nov).
           const DailyAskCard(),
-          const TodaySections(),
           // Owner, 30 Nov: a reason of the member's own to come back, in place of more notifications.
           const KeepGoingCard(),
           const _MoneyCard(),

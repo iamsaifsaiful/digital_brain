@@ -54,6 +54,8 @@ void main() {
     final ctx = t.element(find.byType(Scaffold).first);
     goToTab(ctx, ShellTab.diary);
     await settle(t);
+    await t.tap(find.text('দিনলিপি').last);
+    await settle(t);
     await shot(t, '1-day');
     await t.tap(find.text('মাসিক').first);
     await settle(t);

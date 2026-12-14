@@ -16,6 +16,8 @@ import 'google_backup.dart' show restoreFromPhoneFile;
 import 'more_screen.dart' show BackupScreen;
 import 'help_screen.dart';
 import 'plan_screens.dart';
+import 'reminder_parts.dart';
+import '../logic/reminder_hub.dart' show hubOf;
 import '../logic/lang.dart';
 
 /// আজকের কাজ on the home: the next thing with its actions, then what is
@@ -46,6 +48,10 @@ class _TodaySectionsState extends State<TodaySections> {
     final doneToday = [for (final t in d.tasks) if (t.done && t.doneAt != null && dayOnly(t.doneAt!) == today) t].length;
     final all = todoToday + doneToday;
     void allTasks() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllTasksScreen()));
+    // Owner, 14 Dec: money to pay and papers running out are today's reminders too.
+    final hub = hubOf(d, now);
+    final extra = [for (final i in hub.today) if (i.plan == null) i];
+    final missedPay = [for (final i in hub.missed) if (i.plan == null) i];
 
     // The next thing: the first timed one still ahead today, else the first open one.
     bool open(PlanItem i) => i.task != null ? !i.task!.done : i.sort.isAfter(now);
@@ -82,11 +88,12 @@ class _TodaySectionsState extends State<TodaySections> {
     final hidden = total - lateShown.length - restShown.length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHeading(
-        tr('আজকের কাজ'),
+        tr('আজকের রিমাইন্ডার'),
         counter: all > 0 ? (todoToday == 0 ? tr('সব শেষ') : trf('{0}/{1} শেষ', [bnDigits(doneToday), bnDigits(all)])) : null,
         counterKey: const Key('home-stat-tasks'),
         onCounter: allTasks,
       ),
+      if (missedPay.isNotEmpty) ...[MissedBanner(items: missedPay), const SizedBox(height: 8)],
       if (next != null) ...[_NextCard(item: next), const SizedBox(height: 8)],
       AppCard(
         padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
@@ -98,6 +105,10 @@ class _TodaySectionsState extends State<TodaySections> {
           if (restShown.isNotEmpty) ...[
             if (plan.overdue.isNotEmpty) group(trf('আজ · {0}', [weekdayName(today)])),
             ...rows(restShown),
+          ],
+          if (extra.isNotEmpty) ...[
+            group(tr('টাকা ও কাগজপত্র'), icon: Icons.payments_outlined),
+            for (final (n, i) in extra.indexed) ...[if (n > 0) const Hairline(), HubRow(item: i)],
           ],
           if (hidden > 0 || (_open && total > TodaySections.folded + 1)) ...[
             const Hairline(),
@@ -114,7 +125,7 @@ class _TodaySectionsState extends State<TodaySections> {
               ),
             ),
           ],
-          if (plan.today.isEmpty && plan.overdue.isEmpty)
+          if (plan.today.isEmpty && plan.overdue.isEmpty && extra.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(tr('আজ কিছু রাখা নেই। নিচে লিখুন বা বলুন — যেমন “বিকেল ৪টায় মিটিং মনে করিয়ে দিও”।'), style: body(13, color: C.muted, height: 1.5)),
@@ -139,8 +150,8 @@ class _TodaySectionsState extends State<TodaySections> {
             child: Row(children: [
               Expanded(
                 child: InkWell(
-                  // Owner (24 Oct): a to-do starts with its reminder off; switch it on if wanted.
-                  onTap: () => showAddSheet(context),
+                  // Owner, 14 Dec: কিসের রিমাইন্ডার? — a to-do, a bill, a paper, medicine.
+                  onTap: () => showReminderKinds(context),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.add_rounded, size: 17, color: C.green),
                     const SizedBox(width: 5),
@@ -151,8 +162,9 @@ class _TodaySectionsState extends State<TodaySections> {
               VerticalDivider(width: 1, thickness: 1, color: C.border),
               Expanded(
                 child: InkWell(
-                  onTap: allTasks,
-                  child: Center(child: Text(tr('সব কাজ ও রিমাইন্ডার'), style: body(13, weight: FontWeight.w600, color: C.green))),
+                  key: const Key('home-all-reminders'),
+                  onTap: () => openHub(context, HubView.today),
+                  child: Center(child: Text(tr('সব রিমাইন্ডার'), style: body(13, weight: FontWeight.w600, color: C.green))),
                 ),
               ),
             ]),

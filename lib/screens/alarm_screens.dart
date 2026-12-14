@@ -45,7 +45,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
     return t.isNotEmpty ? t : (_reminder?.title ?? tr('রিমাইন্ডার'));
   }
 
-  Future<void> _close({Duration? snooze, bool stop = false}) async {
+  Future<void> _close({Duration? snooze, bool stop = false, bool done = false}) async {
     if (_closing) return;
     _closing = true;
     final brain = BrainScope.read(context);
@@ -55,6 +55,8 @@ class _AlarmScreenState extends State<AlarmScreen> {
       await n.ringOnce(widget.info.reminderId, _title, widget.info.body, snooze);
     }
     if (stop) await brain.stopReminder(widget.info.reminderId);
+    // Its to-do ticked too (owner, 14 Dec).
+    if (done) await brain.doneFromNotice(widget.info.reminderId);
     await n.showOverLock(false);
     if (!mounted) return;
     final msg = stop
@@ -116,7 +118,7 @@ class _AlarmScreenState extends State<AlarmScreen> {
                   ],
                 ]),
                 const SizedBox(height: 12),
-                _AlarmButton(label: tr('হয়ে গেছে, বন্ধ করুন'), primary: true, onTap: () => _close()),
+                _AlarmButton(label: tr('হয়ে গেছে, বন্ধ করুন'), primary: true, onTap: () => _close(done: true)),
               ],
             ]),
           ),
