@@ -52,7 +52,8 @@ void main() {
     expect(shell().tabNow, ShellTab.home);
     await swipe(-300);
     expect(shell().tabNow, ShellTab.diary);
-    // দিনলিপি: দৈনিক → সাপ্তাহিক → মাসিক, then on to হিসাব.
+    // রিমাইন্ডার (14 Dec): আজ → সামনে → মিস → দিনলিপি, then on to হিসাব.
+    await swipe(-300);
     await swipe(-300);
     await swipe(-300);
     expect(shell().tabNow, ShellTab.diary);

@@ -376,7 +376,7 @@ Future<void> addDocExpiry(BuildContext context, {String? name}) async {
               for (final t in paperNames) ChoiceChip(label: Text(t), selected: title.text == t, onSelected: (_) => set(() => title.text = t)),
             ]),
             FieldLabel(tr('কোন ডকুমেন্ট')),
-            TextField(key: const Key('docx-name'), controller: title, onChanged: (_) => set(() {}), decoration: InputDecoration(hintText: tr('যেমন: পাসপোর্ট'))),
+            TextField(key: const Key('docx-name'), textCapitalization: TextCapitalization.sentences, controller: title, onChanged: (_) => set(() {}), decoration: InputDecoration(hintText: tr('যেমন: পাসপোর্ট'))),
             FieldLabel(tr('মেয়াদ শেষ হবে')),
             OutlinedButton.icon(
               key: const Key('docx-date'),
