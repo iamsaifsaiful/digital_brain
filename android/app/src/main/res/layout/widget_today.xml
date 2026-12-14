@@ -38,12 +38,102 @@
             android:id="@+id/widget_lines"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:textColor="#FFFFFFFF"
             android:textSize="13.5sp"
             android:lineSpacingExtra="2dp"
             android:maxLines="4"
             android:ellipsize="end" />
+
+        <LinearLayout
+            android:id="@+id/widget_row0"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_row0_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13.5sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/widget_row0_tick"
+                android:layout_width="34dp"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="#FF7FE0C2"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:contentDescription="Done" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_row1"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_row1_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13.5sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/widget_row1_tick"
+                android:layout_width="34dp"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="#FF7FE0C2"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:contentDescription="Done" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_row2"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_row2_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13.5sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/widget_row2_tick"
+                android:layout_width="34dp"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="#FF7FE0C2"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:contentDescription="Done" />
+        </LinearLayout>
     </LinearLayout>
 
     <ImageView

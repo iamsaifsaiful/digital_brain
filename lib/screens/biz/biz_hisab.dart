@@ -10,6 +10,7 @@ import '../../ui/kit.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'biz_parts.dart';
+import '../new_item_screen.dart';
 import 'biz_stock.dart' show PurchasePage;
 
 /// হিসাব (business mode tab): আয়-ব্যয় and the dealers (owner, 6 Nov: "ধার
@@ -358,6 +359,28 @@ class DealerPage extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(child: SmallButton(key: const Key('biz-dealer-buy'), label: tr('মাল কিনলাম'), icon: Icons.local_shipping_outlined, onTap: () => pushPage(context, PurchasePage(part: 'in', dealerId: d.id)))),
                   ]),
+                  if (a.due > 0) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SmallButton(
+                        key: const Key('biz-dealer-remind'),
+                        label: tr('কবে দেবেন? রিমাইন্ডার দিন'),
+                        icon: Icons.notifications_active_outlined,
+                        onTap: () {
+                          final t = brain.services.now().add(const Duration(days: 1));
+                          pushPage(
+                            context,
+                            NewItemScreen(
+                              category: ItemCategory.reminder,
+                              presetTitle: trf('{0}-কে টাকা দিতে হবে · {1}', [d.name, taka(a.due)]),
+                              presetAt: DateTime(t.year, t.month, t.day, 10),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ]),
               ),
               SectionHeading(tr('বিস্তারিত')),

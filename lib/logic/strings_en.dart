@@ -3,6 +3,25 @@
 // ignore_for_file: lines_longer_than_80_chars
 
 const enStrings = <String, String>{
+  // ── ব্যবসার ইতিহাস ও বাকি (14 Dec) ──
+  '{0}: পণ্যের তথ্য বদল': '{0}: product details changed',
+  '{0} মুছে ফেলা': '{0} deleted',
+  '{0} নষ্ট': '{0} damaged',
+  '{0}: বিক্রির সময় স্টক কম ছিল': '{0}: stock was short at sale',
+  'বিক্রি #{0} বাতিল': 'Sale #{0} cancelled',
+  'মাল ফেরত বাতিল': 'Return cancelled',
+  '{0}: গ্রাহকের তথ্য বদল': '{0}: customer details changed',
+  '{0}: আগের বকেয়া যোগ': '{0}: earlier due added',
+  '{0}: সাপ্লায়ারের তথ্য বদল': '{0}: supplier details changed',
+  'লেনদেন বাতিল': 'Transaction cancelled',
+  '{0}: ঋণের তথ্য বদল': '{0}: loan details changed',
+  'ব্যবসার শুরুর নগদ': 'Business starting cash',
+  '{0} ফিরিয়ে আনা': '{0} restored',
+  'হিসাবের এন্ট্রি বদল': 'Account entry changed',
+  'হিসাবের এন্ট্রি মুছে ফেলা': 'Account entry deleted',
+  '{0}টা করে': '{0} each time',
+  'কবে দেবেন? রিমাইন্ডার দিন': 'When will you pay? Set a reminder',
+  '{0}-কে টাকা দিতে হবে · {1}': 'Pay {0} · {1}',
   // ── রিমাইন্ডার (14 Dec) ──
   'পরিশোধ হলো — খরচে লেখা হয়েছে, পরের তারিখ বসেছে': 'Paid — written as an expense, next date set',
   '১ ঘণ্টা পর': 'In 1 hour',

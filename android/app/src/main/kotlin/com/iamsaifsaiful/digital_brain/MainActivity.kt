@@ -281,6 +281,7 @@ class MainActivity : FlutterFragmentActivity() {
                 TodayWidget.refresh(this)
                 result.success(null)
             }
+            "widgetDone" -> result.success(TodayWidget.takeDone(this))
             else -> result.notImplemented()
         }
     }

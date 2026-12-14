@@ -6,7 +6,11 @@ import 'package:digital_brain/logic/proactive.dart';
 import 'package:digital_brain/logic/reminder_hub.dart';
 import 'package:digital_brain/logic/parser.dart' show reminderWords;
 import 'package:digital_brain/models/models.dart';
+import 'package:digital_brain/models/shop_book.dart';
+import 'package:digital_brain/screens/biz/biz_hisab.dart' show DealerPage;
+import 'package:digital_brain/state/brain.dart' show BrainScope;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart' show settle, start;
@@ -103,5 +107,43 @@ void main() {
     expect(await rig.brain.payFromNotice('$nudgePay${bill.id}'), isTrue);
     expect(rig.brain.data.subscriptions.first.next, DateTime(2027, 1, 15));
     expect(rig.brain.data.cash.last.amount, 1850);
+  });
+
+  testWidgets('the widget shows to-dos with a ✓, and a ✓ there ticks the to-do', (t) async {
+    final rig = await start(t);
+    rig.nowAt = now;
+    final task = Task(title: 'ব্যাংকে চেক জমা', due: DateTime(2026, 12, 14));
+    rig.brain.data = AppData(tasks: [task]);
+    final sent = <Map>[];
+    var ticked = <String>[];
+    const ch = MethodChannel('my_assistant/launch');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(ch, (c) async {
+      if (c.method == 'widget') sent.add(c.arguments as Map);
+      if (c.method == 'widgetDone') {
+        final out = ticked;
+        ticked = [];
+        return out;
+      }
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(ch, null));
+    await rig.brain.refreshNotices();
+    expect(sent.last['rows'], '${task.id}\u001F☐ ব্যাংকে চেক জমা');
+    ticked = [task.id];
+    await rig.brain.refreshNotices();
+    await settle(t);
+    expect(rig.brain.data.tasks.single.done, isTrue);
+    expect(sent.last['rows'], '');
+  });
+
+  testWidgets('a supplier the shop owes has "কবে দেবেন? রিমাইন্ডার দিন"', (t) async {
+    final rig = await start(t);
+    final d = Dealer(name: 'করিম ট্রেডার্স', opening: 5000);
+    rig.brain.data = AppData(shop: ShopBook(dealers: [d]));
+    await t.pumpWidget(BrainScope(brain: rig.brain, child: MaterialApp(home: DealerPage(id: d.id))));
+    await settle(t);
+    await t.tap(find.byKey(const Key('biz-dealer-remind')));
+    await settle(t);
+    expect(find.text('করিম ট্রেডার্স-কে টাকা দিতে হবে · ৳৫,০০০'), findsOneWidget);
   });
 }

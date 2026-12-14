@@ -18,6 +18,7 @@ import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -95,8 +96,15 @@ class AlarmActivity : Activity() {
         val repeating = j.optBoolean("x")
 
         val green = Color.parseColor("#0B3D32")
-        window.statusBarColor = green
-        window.navigationBarColor = green
+        // Android 15+ draws edge to edge and ignores these colours; the page
+        // pads itself by the bars below instead (owner, 14 Dec: the bottom
+        // button sat under the navigation bar).
+        if (Build.VERSION.SDK_INT < 35) {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = green
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = green
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -146,9 +154,26 @@ class AlarmActivity : Activity() {
                 })
             }
             root.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50f)).apply { topMargin = dp(10f) })
-            full(button("হয়ে গেছে, বন্ধ করো", true) { close() }, 58f)
+            full(button("হয়ে গেছে, বন্ধ করো", true) { done() }, 58f)
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            var top = 0
+            var bottom = 0
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                top = bars.top
+                bottom = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            v.setPadding(dp(24f), top + dp(48f), dp(24f), bottom + dp(20f))
+            insets
         }
         setContentView(root)
+        root.requestApplyInsets()
 
         // Rings even with the phone on silent (as the old page did): when the
         // notification is still up but nothing sounds on the alarm volume.
@@ -212,6 +237,16 @@ class AlarmActivity : Activity() {
         stopBackup()
         cancelShown()
         finishAndRemoveTask()
+    }
+
+    /** "হয়ে গেছে": ticks the task too, like the notification's own button (lib/services/notifications.dart). */
+    private fun done() {
+        sendBroadcast(Intent(TAPPED).setClassName(packageName, RECEIVER)
+            .putExtra("notificationId", id)
+            .putExtra("actionId", "done")
+            .putExtra("cancelNotification", true)
+            .putExtra("payload", payload))
+        close()
     }
 
     /** "পরে মনে করাও": the plugin's background handler sets the next ring (lib/services/notifications.dart). */

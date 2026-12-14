@@ -91,4 +91,13 @@ class AppPlatform {
       await _ch.invokeMethod<void>('widget', v);
     } catch (_) {}
   }
+
+  /// The to-dos ticked on the home-screen widget since the last ask (task ids).
+  static Future<List<String>> takeWidgetDone() async {
+    try {
+      return [...?(await _ch.invokeListMethod<String>('widgetDone'))];
+    } catch (_) {
+      return const [];
+    }
+  }
 }

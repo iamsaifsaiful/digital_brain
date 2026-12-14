@@ -2817,6 +2817,16 @@ class Brain extends ChangeNotifier {
         await doneFromNotice(id);
       }
     } catch (_) {}
+    // ✓ on the home-screen widget (owner, 14 Dec). Not awaited: the phone
+    // answers in its own time, and opening never waits on it.
+    unawaited(_takeWidgetDone());
+  }
+
+  Future<void> _takeWidgetDone() async {
+    for (final id in await AppPlatform.takeWidgetDone()) {
+      final t = data.tasks.where((x) => x.id == id && !x.done).firstOrNull;
+      if (t != null) await setTaskDone(t, true);
+    }
   }
 
   /// "হয়ে গেছে" on a reminder's notification: the to-do it belongs to is
@@ -2938,18 +2948,24 @@ class Brain extends ChangeNotifier {
     final rem = [for (final r in data.reminders) if (remindsOn(r, today) && !r.repeat.isInterval) r]
       ..sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
     final upcoming = rem.where((r) => DateTime(today.year, today.month, today.day, r.hour, r.minute).isAfter(now)).toList();
-    final lines = [
-      for (final r in upcoming.take(3)) '⏰ ${bnTime(r.hour, r.minute)} ${r.title}',
-      for (final t in tasksLeft(data, today).take(3 - (upcoming.length > 3 ? 3 : upcoming.length))) '☐ ${t.title}',
+    String taskOf(Reminder r) => data.tasks.where((t) => t.reminderId == r.id && !t.done).firstOrNull?.id ?? '';
+    final shown = upcoming.take(3).toList();
+    final shownTasks = {for (final r in shown) taskOf(r)}..remove('');
+    // (task id or '' when there is nothing to tick, words) — reminders first.
+    final rows = <(String, String)>[
+      for (final r in shown) (taskOf(r), '⏰ ${bnTime(r.hour, r.minute)} ${r.title}'),
+      for (final t in tasksLeft(data, today).where((t) => !shownTasks.contains(t.id)).take(3 - shown.length)) (t.id, '☐ ${t.title}'),
       // Money due today or tomorrow (owner, 14 Dec: reminders first).
       for (final u in upcomingCosts(data, now, days: 1).where((u) => !u.date.isBefore(today)).take(2))
-        '৳ ${u.date == today ? tr('আজ') : tr('কাল')} ${u.title} ${taka(u.amount)}',
+        ('', '৳ ${u.date == today ? tr('আজ') : tr('কাল')} ${u.title} ${taka(u.amount)}'),
     ];
+    final lines = [for (final r in rows) r.$2];
     final bd = banglaDate(now);
     AppPlatform.updateWidget({
       'date': '${weekdayName(now)}, ${bnDigits(now.day)} ${monthName(now.month)}',
       'bangla': '${bd.text} · ${trf('{0}কাল', [bd.season])}',
       'lines': lines.isEmpty ? tr('আজ কিছু রাখা নেই — মাইক চাপুন, তারপর বলুন') : lines.join('\n'),
+      'rows': [for (final r in rows.take(3)) '${r.$1}\u001F${r.$2.replaceAll('\n', ' ')}'].join('\n'),
     });
   }
 
@@ -3431,6 +3447,8 @@ class Brain extends ChangeNotifier {
   Future<void> saveTask(Task t) async {
     _upsert(data.tasks, t, (x) => x.id);
     await _save();
+    // The home-screen widget's to-dos follow at once (a tick there or here).
+    _updateWidget(services.now());
   }
 
   Future<void> deleteTask(String id) async {
