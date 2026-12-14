@@ -1,1 +1,1 @@
-1.0.17 (code 10022): notifications only your own + one morning note, asked once, per-type switches; admin notices to everyone with link; Play purchases answer once; voice error_client fix; reset personal/business choosing what goes with fresh Drive backup
+1.0.18 (code 10023): reminder-first app — রিমাইন্ডার tab (আজ/সামনে/মিস/দিনলিপি), Home আজকের রিমাইন্ডার + due tiles, bill & document-expiry reminders with পরিশোধ করেছি, notification হয়ে গেছে ticks the task, alarm page above nav bar, widget ✓, supplier pay reminder, daily আজকের দিন notification
